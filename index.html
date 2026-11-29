@@ -5370,7 +5370,7 @@ function vDash(){
     </form>${secPanel()}`;
   }
   return `<div class="wrap dash"><div class="dash-top"><div class="crumbs"><a href="#home">Home</a> / Dashboard</div><h1>My Dashboard</h1><p>${window.BN_ME?"Your listings, messages and account in one place.":"Sample account with example listings, messages and sales."}</p></div><nav class="side" aria-label="Dashboard"><div class="user"><div class="avatar">${window.BN_ME?esc(String(window.BN_ME.name||"?").split(" ").map(w=>w[0]||"").join("").slice(0,2).toUpperCase()):"JA"}</div><div><b>${window.BN_ME?esc(window.BN_ME.name||"Member"):"Jordan Avery"}</b><div class="meta">${window.BN_ME?"Big Nickel member":"Member since 2023 \u00B7 \u2605 4.9"}</div><div style="margin-top:4px">${lvlBadge("You",{sm:1})}</div></div></div>
-    <button class="side-new" type="button" data-post>${ico("plus")}Create listing</button><button class="side-power ${dtab==="power"?"on":""}" type="button" data-tab="power">${ico(pwInfo().active?"star":"plus")}Power Seller</button>${tabs.map(t=>`<button class="${dtab===t[0]?"on":""}" data-tab="${t[0]}">${ico(t[1])}${t[2]}${t[0]==="messages"&&unread?` <span class="pill info" style="margin-left:auto;padding:0 7px">${unread}</span>`:""}</button>`).join("")}</nav>
+    <button class="side-new" type="button" data-post>${ico("plus")}Create listing</button><button class="side-new" type="button" data-blognew>${ico("plus")}Blog post</button><button class="side-power ${dtab==="power"?"on":""}" type="button" data-tab="power">${ico(pwInfo().active?"star":"plus")}Power Seller</button>${tabs.map(t=>`<button class="${dtab===t[0]?"on":""}" data-tab="${t[0]}">${ico(t[1])}${t[2]}${t[0]==="messages"&&unread?` <span class="pill info" style="margin-left:auto;padding:0 7px">${unread}</span>`:""}</button>`).join("")}</nav>
     <div style="min-width:0">${body}</div></div>`;
 }
 
@@ -7155,6 +7155,7 @@ async function blogAdopt(only){const todo=blogAdoptable().filter(it=>!only||(it.
   if(ADS.mode!=="live"){ALLUSERPOSTS=MYPOSTS.slice();syncUserPosts()}
   return add.length}
 /* ---------- dashboard: Business website (kept apart from blog posts) ---------- */
+document.addEventListener("click",e=>{if(!e.target.closest("[data-blognew]"))return;e.preventDefault();dtab="posts";PE={id:"p"+Date.now().toString(36),isNew:true,title:"",bc:BLOG_CATS_SHOWN[0],ex:"",text:"",media:[],coverIdx:null,status:"Draft"};if(location.hash!=="#dashboard")location.hash="#dashboard";else route()});
 function dashSite(){if(PE&&isSite(PE))return postEditor();
   const mine=MYPOSTS.filter(isSite),ent=fbpEntitled(),others=ADS.admin?ALLUSERPOSTS.filter(p=>isSite(p)&&p.owner&&p.owner!==meId()):[],older=ADS.admin?blogAdoptable().filter(it=>it.kind==="site"&&isSite(it.b)).map(it=>Object.assign({},it.b,{author:"Not moved yet",status:"Published",owner:"site",ts:+new Date(it.b.d)||Date.now(),updated:0})):[];
   const st=(p,owner)=>{if(owner==="site")return `<span class="pill good">Live</span>`;if(p.status!=="Published")return `<span class="pill mute">Draft</span>`;const s=modState("posts",Object.assign({owner},p));return s==="approved"?`<span class="pill good">Live</span>`:s==="rejected"?`<span class="pill bad">Not approved</span>`:`<span class="pill warn">Waiting for approval</span>`};
@@ -7649,7 +7650,7 @@ document.addEventListener("click",e=>{
     if(PEB.hasAttribute("data-prof-delphoto")){PF.photo="";profRender();return}
     if(PEB.hasAttribute("data-prof-pintown")){const t=TOWN_LL[PF.city]||TOWN_LL.Ogden;PF.lat=t[0];PF.lng=t[1];profRender();return}
     e.preventDefault();
-    if(d.pe==="new"){PE={id:"p"+Date.now().toString(36),isNew:true,title:"",bc:BLOG_CATEGORIES[0],ex:"",text:"",media:[],coverIdx:null,status:"Draft"};peRender();return}
+    if(d.pe==="new"){PE={id:"p"+Date.now().toString(36),isNew:true,title:"",bc:BLOG_CATS_SHOWN[0],ex:"",text:"",media:[],coverIdx:null,status:"Draft"};peRender();return}
     if(d.pe==="edit"){const p=MYPOSTS.find(x=>x.id===d.pid);PE=Object.assign(JSON.parse(JSON.stringify(p)),{isNew:false,text:p.text||bodyToText(p.body)});if(PE.bc==="Featured Business")fbpEnsure();peRender();return}
     if(d.pe==="give"){fbpGiveModal(d.pid);return}
     if(d.pe==="del"){const p=MYPOSTS.find(x=>x.id===d.pid);openModal(`<div class="form"><h2>Delete this post?</h2><p style="margin:0;color:var(--muted)">\u201C${esc(p.title)}\u201D will be removed from the News page.</p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" data-close>Keep it</button><button class="btn btn-danger" data-pe="delyes" data-pid="${p.id}">Delete post</button></div></div>`,true);return}
