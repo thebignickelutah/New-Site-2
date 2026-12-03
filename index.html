@@ -1656,6 +1656,26 @@ module.exports = QRCode;
       }, function (x) { e.target.disabled = false; msg(b, x.message); });
     });
   }
+  function newMember() {
+    if (!ME || !ME.admin) return;
+    var b = panel('<h2>New member</h2><p class="sub">Makes an account for someone. They get a link to choose their own password, so you never need to know it.</p>' +
+      '<form data-p="newmem"><label for="bnaNN">Name</label><input id="bnaNN" name="name" required maxlength="60" autocomplete="off">' +
+      '<label for="bnaNE">Email</label><input id="bnaNE" name="email" type="email" required maxlength="200" autocomplete="off">' +
+      '<label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:6px"><input type="checkbox" name="send" checked style="width:auto;margin:0"> Email them the welcome link now</label>' +
+      '<div class="bna-msg" hidden></div><button class="go" type="submit">Create member</button></form>');
+    var f = b.querySelector("form");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault(); var btn = f.querySelector("button.go"); btn.disabled = true;
+      call("admin_create_user", { method: "POST", body: { name: f.name.value, email: f.email.value, send: f.send.checked } }).then(function (j) {
+        f.innerHTML = '<div class="bna-msg ok" style="display:block">' + (j.sent ? "Done. " + esc(f.email.value || "They") + " will get a welcome email with a link to set their password." : "Done. The account is made" + (f.send && f.send.checked ? ", but the welcome email didn't send" : "") + ". Send them this link so they can choose their password (it works for 7 days):") + '</div>' +
+          '<label for="bnaNL">Set-password link</label><input id="bnaNL" readonly value="' + esc(j.link) + '" onclick="this.select()">' +
+          '<button class="go" type="button" data-copy>Copy link</button><button class="go" type="button" data-again style="background:#fff;color:#111;border:1px solid #ccc;margin-top:8px">Add another member</button>';
+        f.querySelector("[data-copy]").addEventListener("click", function (ev) { var i = f.querySelector("#bnaNL"); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function () { ev.target.textContent = "Copied"; }, function () { document.execCommand("copy"); ev.target.textContent = "Copied"; }); });
+        f.querySelector("[data-again]").addEventListener("click", newMember);
+      }, function (x) { btn.disabled = false; msg(b, x.message); });
+    });
+    setTimeout(function () { var i = b.querySelector("#bnaNN"); if (i) i.focus(); }, 30);
+  }
   function ownerReset() {
     var b = panel('<h2>Owner recovery</h2><p class="sub">Sets a new email and password for the site owner\'s admin account. You need the owner key you put in <b>owner-key.php</b>.</p>' +
       '<form data-p="owner"><label for="bnaK">Owner key</label><input id="bnaK" name="key" type="password" autocomplete="off" required minlength="16">' +
@@ -1689,14 +1709,14 @@ module.exports = QRCode;
     }, function () {});
   }
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-bnsec],[data-bnsms],[data-bnclean],[data-bngoogle],[data-bnmail]");
+    var t = e.target.closest && e.target.closest("[data-bnsec],[data-bnsms],[data-bnclean],[data-bngoogle],[data-bnmail],[data-bnnew]");
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (t.matches("[data-bnsec]")) security(); else if (t.matches("[data-bnclean]")) cleanup(); else if (t.matches("[data-bngoogle]")) googleSettings(); else if (t.matches("[data-bnmail]")) mailTest(); else smsSettings();
+    if (t.matches("[data-bnsec]")) security(); else if (t.matches("[data-bnclean]")) cleanup(); else if (t.matches("[data-bngoogle]")) googleSettings(); else if (t.matches("[data-bnmail]")) mailTest(); else if (t.matches("[data-bnnew]")) newMember(); else smsSettings();
   }, true);
 
   function signOut() { call("logout", { method: "POST" }).then(function () { location.reload(); }, function () { location.reload(); }); }
-  window.BN_AUTH = { open: open, signOut: signOut, security: security, smsSettings: smsSettings, googleSettings: googleSettings, mailTest: mailTest, cleanup: cleanup, ownerReset: ownerReset };
+  window.BN_AUTH = { open: open, signOut: signOut, security: security, smsSettings: smsSettings, googleSettings: googleSettings, mailTest: mailTest, newMember: newMember, cleanup: cleanup, ownerReset: ownerReset };
 
   /* signed-out visitors: account button, Sell and the dashboard ask them to sign in first */
   document.addEventListener("click", function (e) {
@@ -1945,7 +1965,39 @@ main{min-height:60vh}
 .article .xfig{margin:18px 0}.article .xfig img{display:block;max-width:100%;height:auto;border-radius:8px;margin:0 auto}.article .xgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin:18px 0}.article .xgal .xfig{margin:0}.article .xgal img{width:100%;aspect-ratio:4/3;object-fit:cover}
 .article .kicker{margin:26px 0 -8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.article .post-vid a{display:inline-flex;gap:6px;align-items:center;padding:10px 16px;border-radius:8px;background:#c4302b;color:#fff;text-decoration:none;font-weight:600}
 .article ul,.article ol{padding-left:22px;line-height:1.7}.article blockquote{border-left:3px solid var(--line);margin:16px 0;padding:4px 14px;color:var(--muted)}
-.blog-hero.bl-hero{min-height:320px;display:flex;border-bottom:1px solid var(--line)}.bl-hero .blog-hero-shade{background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.5),rgba(0,0,0,.7))}
+.blog-hero.bl-hero{min-height:320px;display:flex;border-bottom:1px solid var(--line)}
+/* news front page */
+.blog-hero.bl-hero.kn-hero{min-height:0}.kn-hero .bl-hero-in{padding:34px 16px 30px}.blog-hero.kn-hero h1{margin:0 0 6px}.blog-hero.kn-hero p{margin:0 0 18px;opacity:.9}
+.kn-h{font-size:22px;font-weight:700;margin:0;letter-spacing:-.01em}
+.kn-kick{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.kn-top{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:24px;margin-bottom:36px;padding-bottom:32px;border-bottom:1px solid var(--line)}
+.kn-lead{position:relative;display:block;border-radius:10px;overflow:hidden;aspect-ratio:16/10;color:#fff;text-decoration:none;background:#111}
+.kn-lead-img,.kn-lead-img>*{position:absolute;inset:0;width:100%;height:100%;display:block}.kn-lead-img svg,.kn-lead-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.kn-lead:hover .kn-lead-img img,.kn-lead:hover .kn-lead-img svg{transform:scale(1.03)}
+.kn-lead-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.55) 62%,rgba(0,0,0,.88) 100%)}
+.kn-lead-txt{position:absolute;left:0;right:0;bottom:0;padding:26px 28px;display:flex;flex-direction:column;gap:8px}
+.kn-lead-txt .kn-kick{color:#fff;background:var(--accent);align-self:flex-start;padding:3px 8px;border-radius:3px}
+.kn-lead-txt b{font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.kn-lead-txt small{font-size:15.5px;line-height:1.45;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kn-lead-txt em{font-style:normal;font-size:13px;opacity:.8}
+.kn-picks{display:flex;flex-direction:column;gap:0}
+.kn-pick{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line);color:var(--fg);text-decoration:none}.kn-pick:first-child{border-top:0;padding-top:0}
+.kn-pick-img{display:block;aspect-ratio:16/10;border-radius:6px;overflow:hidden;background:var(--paper)}.kn-pick-img svg,.kn-pick-img img,.kn-pick-img .xcov{width:100%;height:100%;display:block;object-fit:cover}
+.kn-pick-b{display:flex;flex-direction:column;gap:5px;min-width:0}.kn-pick-b small{font-size:12px;color:var(--muted)}.kn-pick-b b{font-size:16px;line-height:1.3;font-weight:700}.kn-pick:hover b{text-decoration:underline}
+.kn-river{margin-bottom:40px}.kn-rh{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:3px solid var(--fg);margin-bottom:4px}
+.kn-chips{display:flex;gap:6px;flex-wrap:wrap}.kn-chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.kn-chip.on{background:var(--fg);color:var(--card);border-color:var(--fg)}
+.kn-row{display:grid;grid-template-columns:250px minmax(0,1fr);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.kn-thumb{display:block;aspect-ratio:16/10;border-radius:6px;overflow:hidden;background:var(--paper)}.kn-thumb svg,.kn-thumb img,.kn-thumb .xcov{width:100%;height:100%;display:block;object-fit:cover}
+.kn-rb{min-width:0;display:flex;flex-direction:column;gap:6px}.kn-rb h3{margin:0;font-size:21px;line-height:1.22;font-weight:700}.kn-rb h3 a{color:var(--fg);text-decoration:none}.kn-rb h3 a:hover{text-decoration:underline}
+.kn-by{font-size:13px;color:var(--muted)}.kn-by span{margin:0 4px;opacity:.5}.kn-by .nf-del{margin-left:8px}
+.kn-rb p{margin:0;font-size:15px;line-height:1.5;color:var(--fg);opacity:.85}
+.kn-more{display:block;width:100%;margin-top:18px;padding:13px;border:1px solid var(--fg);background:var(--card);color:var(--fg);border-radius:6px;font:inherit;font-weight:700;cursor:pointer}.kn-more:hover{background:var(--fg);color:var(--card)}
+.kn-secs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 28px;margin-bottom:44px}
+.kn-box h3{margin:0 0 12px;padding-bottom:8px;border-bottom:3px solid var(--fg)}.kn-box h3 button{all:unset;cursor:pointer;font-size:19px;font-weight:700}.kn-box h3 button:hover{color:var(--accent)}
+.kn-box-top{display:block;color:var(--fg);text-decoration:none}.kn-box-img{display:block;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--paper);margin-bottom:8px}.kn-box-img svg,.kn-box-img img,.kn-box-img .xcov{width:100%;height:100%;display:block;object-fit:cover}.kn-box-top b{font-size:16.5px;line-height:1.3}.kn-box-top:hover b{text-decoration:underline}
+.kn-box ul{list-style:none;margin:10px 0 0;padding:0}.kn-box li{border-top:1px solid var(--line);padding:9px 0}.kn-box li a{color:var(--fg);text-decoration:none;font-size:14.5px;line-height:1.35}.kn-box li a:hover{text-decoration:underline}
+#knArchive{padding-bottom:12px;border-bottom:3px solid var(--fg);margin-bottom:22px}
+@media (max-width:900px){.kn-top{grid-template-columns:1fr}.kn-secs{grid-template-columns:1fr}}
+@media (max-width:640px){.kn-row{grid-template-columns:112px minmax(0,1fr);gap:12px;padding:14px 0}.kn-rb h3{font-size:16.5px}.kn-rb p{display:none}.kn-lead{aspect-ratio:4/3}.kn-lead-txt{padding:16px}.kn-lead-txt small{display:none}.kn-pick{grid-template-columns:110px minmax(0,1fr)}.kn-pick-b b{font-size:15px}}.bl-hero .blog-hero-shade{background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.5),rgba(0,0,0,.7))}
 .bl-hero-in{position:relative;width:100%;max-width:1280px;margin:0 auto;padding:80px 16px}.bl-hero-txt{max-width:768px}.blog-hero.bl-hero h1{font-size:30px;line-height:36px;font-weight:700;margin:0 0 24px;color:#fff;max-width:none;text-transform:none;letter-spacing:0;font-stretch:normal}.blog-hero.bl-hero p{font-size:16px;line-height:24px;color:rgba(255,255,255,.8);margin:0 0 32px;max-width:none}
 .bl-search{position:relative;max-width:672px}.bl-search .i{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.75);z-index:1;pointer-events:none}.bl-search input{width:100%;padding:14px 96px 14px 44px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);backdrop-filter:blur(4px);color:#fff;font:inherit;font-size:14px}.bl-search input::placeholder{color:rgba(255,255,255,.5)}.bl-search input:focus{outline:none;box-shadow:0 0 0 2px rgba(255,255,255,.4);border-color:transparent}
 .bl-search button{position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:6px 16px;border-radius:8px;border:0;background:var(--fg);color:var(--card);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -2219,6 +2271,7 @@ img.lph{width:100%;height:100%;object-fit:cover;display:block}
 .pmod-main{position:relative;flex:1;min-height:0;overflow:hidden}
 .pmod-bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(28px) brightness(.55);transform:scale(1.05)}
 .pmod-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pmod-credit{position:absolute;left:10px;bottom:10px;z-index:2;font-size:11.5px;background:rgba(0,0,0,.55);color:#fff;padding:3px 8px;border-radius:4px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pmod-credit a{color:#fff;text-decoration:none}.pmod-credit a:hover{text-decoration:underline}
 .pmod-art,.pmod-art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pmod-strip{flex:none;display:flex;gap:6px;overflow-x:auto;padding:8px;background:#0c0d10}
 .pmod-tn{flex:none;width:72px;height:52px;border-radius:6px;overflow:hidden;border:2px solid transparent;padding:0;cursor:pointer;background:none;opacity:.7}
@@ -2368,6 +2421,7 @@ td.num{font-family:var(--f-mono);text-align:right;white-space:nowrap}
 .wx-switch button{background:rgba(8,10,14,.45);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:500}
 .wx-switch button.on{background:#fff;color:#0a0a0b}
 .demo-note{font-size:12px;opacity:.8;margin-top:10px}
+.wx-live{display:inline-block;margin-top:16px;font-size:12.5px;background:rgba(0,0,0,.35);padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px)}.wx2-liveradar{border-radius:12px;overflow:hidden;background:#0c0d10}.wx2-liveradar img{display:block;width:100%;max-width:900px;margin:0 auto;height:auto}.wx2-liveradar p{margin:0;padding:10px 14px;color:#cfd3d8;background:#16181c}.wx2-txt p{margin:0 0 10px;font-size:14.5px;line-height:1.55}.wx2-airlinks{display:flex;gap:8px;flex-wrap:wrap}
 .fc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
 @media (max-width:760px){.fc{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .fc-day{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 8px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
@@ -3068,6 +3122,8 @@ button.bz-ph:hover img{transform:scale(1.04)}
 .acct-head small{color:var(--rail-dim)}
 .acct-menu a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:4px;color:#fff;text-decoration:none;font-weight:500;font-size:14.5px}
 .acct-menu a:hover{background:#1c1d20}
+.acct-menu a.acct-out{margin-top:6px;border-top:1px solid #26272b;border-radius:0 0 4px 4px;padding-top:12px;color:#ff9b8f}.acct-menu a.acct-out:hover{background:#2a1715;color:#ffb4aa}
+.side button.side-out{margin-top:8px;border-top:1px solid var(--line);border-radius:0;padding-top:14px;color:#b3261e}.side button.side-out:hover{background:#fdecea;color:#8c1d18}@media (max-width:860px){.side button.side-out{margin-top:0;border:1px solid #f0c9c5;border-radius:999px;padding:9px 14px;background:#fff;color:#b3261e}}
 .acct-menu a .cnt{margin-left:auto;font:500 11px var(--f-mono);background:#7cc8f8;color:#0a2a40;border-radius:999px;padding:1px 7px}
 .hdr-temp.hdr-temp-l{margin-left:4px;flex:none}.hdr-temp-l #hdrTemp{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1}.hdr-temp-l .i{width:20px;height:20px}@media (max-width:480px){.hdr-temp-l #hdrTemp{font-size:17px}.hdr-temp-l .i{width:17px;height:17px}}
 .sp-hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
@@ -5220,12 +5276,12 @@ let PPOP=null,PP_I=0,PP_PICS=[];
 function postPopOk(id){if(!id||String(id).includes("/"))return null;const p=POSTS.find(x=>x.id===id);return p&&!isSite(p)?p:null}
 function ppPics(p){const L=[];const add=u=>{u=String(u||"");if(u&&!L.includes(u))L.push(u)};add(p.cover);add(p.xcover);(p.media||[]).forEach(m=>{if(m&&m.type!=="video")add(m.url)});return L}
 function ppMain(p){const u=PP_PICS[PP_I];return `<span class="pmod-art">${blogArt(p.bc,"H")}</span>`+(u?`<img class="pmod-bg" src="${esc(u)}" alt="" aria-hidden="true"><img class="pmod-img" src="${esc(u)}" alt="${esc(plainTxt(p.title))}">`:"")}
-document.addEventListener("error",e=>{const t=e.target;if(t&&t.matches&&t.matches(".pmod-img,.pmod-bg"))$$("#ppMain .pmod-img,#ppMain .pmod-bg").forEach(x=>x.style.display="none");else if(t&&t.matches&&t.matches(".pmod-tn img"))t.style.visibility="hidden"},true);
+document.addEventListener("error",e=>{const t=e.target;if(t&&t.matches&&t.matches(".pmod-img,.pmod-bg"))$$("#ppMain .pmod-img,#ppMain .pmod-bg,#ppMain .pmod-credit").forEach(x=>x.style.display="none");else if(t&&t.matches&&t.matches(".pmod-tn img"))t.style.visibility="hidden"},true);
 function openPost(id){const p=postPopOk(id);if(!p)return false;const h="#news--"+p.id;
   if(location.hash!==h){if($(".pmod"))history.replaceState(history.state,"",h);else{PPOP={prev:location.hash||"#home"};history.pushState({pp:1},"",h)}}
   PP_PICS=ppPics(p);PP_I=0;
   const vids=(p.media||[]).filter(m=>m&&m.type==="video"),more=BLOG().filter(x=>x!==p&&x.bc===p.bc).concat(BLOG().filter(x=>x!==p&&x.bc!==p.bc)).slice(0,3);
-  openModal(`<div class="pmod" data-pmod="${esc(p.id)}"><div class="pmod-media"><div class="pmod-main" id="ppMain">${ppMain(p)}${PP_PICS.length>1?`<button type="button" class="det-nav prev" data-ppnav="-1" aria-label="Previous photo">${ico("chevl")}</button><button type="button" class="det-nav next" data-ppnav="1" aria-label="Next photo">${ico("chev")}</button><span class="det-count mono" aria-live="polite"><b id="ppN">1</b> / ${PP_PICS.length}</span>`:""}</div>
+  openModal(`<div class="pmod" data-pmod="${esc(p.id)}"><div class="pmod-media"><div class="pmod-main" id="ppMain">${ppMain(p)}${PP_PICS.length>1?`<button type="button" class="det-nav prev" data-ppnav="-1" aria-label="Previous photo">${ico("chevl")}</button><button type="button" class="det-nav next" data-ppnav="1" aria-label="Next photo">${ico("chev")}</button><span class="det-count mono" aria-live="polite"><b id="ppN">1</b> / ${PP_PICS.length}</span>`:""}${p.imgCredit?`<span class="pmod-credit">${p.imgLink?`<a href="${esc(p.imgLink)}" target="_blank" rel="noopener">${esc(p.imgCredit)}</a>`:esc(p.imgCredit)}</span>`:""}</div>
     ${PP_PICS.length>1?`<div class="pmod-strip">${PP_PICS.map((u,i)=>`<button type="button" class="pmod-tn${i?"":" on"}" data-ppgo="${i}" aria-label="Photo ${i+1}"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join("")}</div>`:""}</div>
   <div class="pmod-body"><div class="eyebrow">${esc(p.bc)}</div><h2>${p.title}</h2><div class="meta">By ${pAuthor(p)} \u00B7 ${p.d} \u00B7 ${p.m} min read</div>
     ${shareRow(plainTxt(p.title),location.href.split("#")[0]+h)}
@@ -5426,7 +5482,7 @@ function vDash(){
     </form>${secPanel()}`;
   }
   return `<div class="wrap dash"><div class="dash-top"><div class="crumbs"><a href="#home">Home</a> / Dashboard</div><h1>My Dashboard</h1><p>${window.BN_ME?"Your listings, messages and account in one place.":"Sample account with example listings, messages and sales."}</p></div><nav class="side" aria-label="Dashboard"><div class="user"><div class="avatar">${window.BN_ME?esc(String(window.BN_ME.name||"?").split(" ").map(w=>w[0]||"").join("").slice(0,2).toUpperCase()):"JA"}</div><div><b>${window.BN_ME?esc(window.BN_ME.name||"Member"):"Jordan Avery"}</b><div class="meta">${window.BN_ME?"Big Nickel member":"Member since 2023 \u00B7 \u2605 4.9"}</div><div style="margin-top:4px">${lvlBadge("You",{sm:1})}</div></div></div>
-    <button class="side-new" type="button" data-post>${ico("plus")}Create listing</button><button class="side-power ${dtab==="power"?"on":""}" type="button" data-tab="power">${ico(pwInfo().active?"star":"plus")}Power Seller</button>${tabs.map(t=>`<button class="${dtab===t[0]?"on":""}" data-tab="${t[0]}">${ico(t[1])}${t[2]}${t[0]==="messages"&&unread?` <span class="pill info" style="margin-left:auto;padding:0 7px">${unread}</span>`:""}</button>${t[0]==="posts"&&ADS.admin?`<button class="side-sub ${dtab==="posts"&&PE&&PE.isNew&&!isSite(PE)?"on":""}" type="button" data-blognew>${ico("plus")}Create blog post</button>`:""}`).join("")}</nav>
+    <button class="side-new" type="button" data-post>${ico("plus")}Create listing</button><button class="side-power ${dtab==="power"?"on":""}" type="button" data-tab="power">${ico(pwInfo().active?"star":"plus")}Power Seller</button>${tabs.map(t=>`<button class="${dtab===t[0]?"on":""}" data-tab="${t[0]}">${ico(t[1])}${t[2]}${t[0]==="messages"&&unread?` <span class="pill info" style="margin-left:auto;padding:0 7px">${unread}</span>`:""}</button>${t[0]==="posts"&&ADS.admin?`<button class="side-sub ${dtab==="posts"&&PE&&PE.isNew&&!isSite(PE)?"on":""}" type="button" data-blognew>${ico("plus")}Create blog post</button>`:""}`).join("")}${window.BN_ME?`<button class="side-out" type="button" data-signout><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style=""><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>`:""}</nav>
     <div style="min-width:0">${body}</div></div>`;
 }
 
@@ -5559,12 +5615,14 @@ function vNews(id){
       <div class="side-box"><h4>Categories</h4><div class="chips">${BLOG_CATS_SHOWN.map(c=>`<a class="chip" href="#news" data-gocat="${c}">${c}</a>`).join("")}</div></div>
     </aside></div></div>
     <section class="section band"><div class="wrap wide"><div class="sec-head"><h2>Keep reading</h2><a class="link" href="#news">All posts</a></div><div class="bgrid">${more.map(postCard).join("")}</div></div></section>`}}
-  return `<section class="blog-hero bl-hero">${blogHeroArt()}<div class="bl-hero-in"><div class="bl-hero-txt">
-      <h1>News &amp; Marketplace</h1><p>Buying guides, selling advice, local community updates, and marketplace news</p>
+  return `<section class="blog-hero bl-hero kn-hero">${blogHeroArt()}<div class="bl-hero-in"><div class="bl-hero-txt">
+      <h1>Northern Utah News</h1><p>${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})} \u00B7 Local headlines, outdoors, food and marketplace news</p>
       <form class="bl-search" id="blogSearch" role="search">${ico("search","i","width:18px;height:18px")}<input id="blogQ" type="search" placeholder="Search articles by title, topic, or tag\u2026" value="${esc(blogQ)}" aria-label="Search news articles"><button>Search</button></form>
     </div></div></section>
-  <div class="bl-wrap"><div class="bl-cols"><div class="bl-main">
-    ${nfHeadlinesHTML()}
+  <div class="bl-wrap">${knTopHTML()}<div class="bl-cols"><div class="bl-main">
+    ${knRiverHTML()}
+    ${knSectionsHTML()}
+    <h2 class="kn-h" id="knArchive">Blog archive</h2>
     <div class="bl-top"><div class="bl-dd"><button class="bl-ddbtn" id="blogCatBtn" aria-expanded="false" aria-haspopup="true">${ico("grid","i","width:16px;height:16px")}<span id="blogCatLbl">${blogCat==="All"?"Browse by category":esc(blogCat)}</span>${ico("down","i","width:15px;height:15px")}</button><div class="bl-menu" id="blogCatMenu" role="menu" hidden>${blogCatMenu()}</div></div>
       <button class="bl-rss" data-rss>${ico("radar","i","width:14px;height:14px")}RSS Feed</button></div>
     <div class="bl-tags" id="blogTags">${blogTagsHTML()}</div>
@@ -5577,6 +5635,29 @@ function vNews(id){
   </aside></div></div>`;
 }
 
+/* ---------- News front page: top stories, latest river, section boxes ---------- */
+const KN_SECS=[["Local news",["Local news","Community","News & Updates","Locals","Service","Weather"]],["Outdoors",["Outdoor adventure","Adventure","Travel"]],["Food & dining",["Restaurants & dining","Food & Dining"]],["Sports",["Sports"]],["Business & real estate",["Business","Real estate"]],["Things to do",["Events","Arts & entertainment","History","Lifestyle","Romance","Crazy Stuff","Kids","Education"]],["Buying & selling",["Buying & Selling","Cars","Autos","Apparel"]]];
+let KN_SEC="All",KN_N=12;
+const knSec=c=>(KN_SECS.find(x=>x[1].includes(c))||KN_SECS[0])[0];
+function knItems(){const H=NF.filter(x=>x.kind==="headline"&&x.url&&!x.hidden).map(x=>({t:"h",id:x.id,title:esc(x.title),sum:esc(x.summary),by:esc(x.source||"Source"),at:x.at,img:x.img,url:x.url,sec:knSec(x.cat),cat:esc(x.cat),art:{id:"nf"+x.id,bc:NF_ART[x.cat]||"News & Updates",title:x.title,xcover:x.img}}));
+  const P=BLOG().map(p=>({t:"p",id:p.id,title:p.title,sum:p.ex||"",by:esc(pAuthor(p)||"The Big Nickel"),at:p.ts||Date.parse(p.d)||0,img:p.cover||p.xcover,sec:knSec(p.bc),cat:esc(p.bc),art:p}));
+  return H.concat(P).sort((a,b)=>b.at-a.at)}
+const knHref=it=>it.t==="h"?`href="${esc(it.url)}" target="_blank" rel="noopener"`:`href="#news--${esc(it.id)}"`;
+function knWhen(it){const d=new Date(it.at);if(!it.at)return "";if(Date.now()-it.at<864e5)return (it.t==="h"?"Posted ":"")+agoTxt(it.at);
+  return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:d.getFullYear()===new Date().getFullYear()?undefined:"numeric"})+(it.t==="h"?" \u00B7 "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).toLowerCase():"")}
+function knTop(){const A=knItems(),pool=A.slice(0,12),lead=pool.find(x=>x.img)||A[0];if(!lead)return [];const rest=pool.filter(x=>x!==lead&&x.img).concat(pool.filter(x=>x!==lead&&!x.img)).slice(0,3);return [lead,...rest]}
+function knTopHTML(){const T=knTop();if(!T.length)return "";const [L,...R]=T;
+  return `<section class="kn-top" aria-label="Top stories"><a class="kn-lead" ${knHref(L)}><span class="kn-lead-img">${artFor(L.art,"kl")}</span><span class="kn-lead-shade"></span><span class="kn-lead-txt"><span class="kn-kick">${L.cat}</span><b>${L.title}</b>${L.sum?`<small>${L.sum}</small>`:""}<em>${L.by}${L.t==="h"?" \u2197":""}</em></span></a>
+    <div class="kn-picks">${R.map((x,i)=>`<a class="kn-pick" ${knHref(x)}><span class="kn-pick-img">${artFor(x.art,"kp"+i)}</span><span class="kn-pick-b"><small>${x.by} \u00B7 ${knWhen(x)}</small><b>${x.title}</b></span></a>`).join("")}</div></section>`}
+function knRiverHTML(){const top=new Set((KN_SEC==="All"?knTop():[]).map(x=>x.t+x.id)),A=knItems().filter(x=>!top.has(x.t+x.id)&&(KN_SEC==="All"||x.sec===KN_SEC)),S=KN_SECS.filter(([n])=>knItems().some(x=>x.sec===n)).map(x=>x[0]),L=A.slice(0,KN_N);
+  return `<section class="kn-river" id="knRiver" aria-label="Latest news and features"><div class="kn-rh"><h2 class="kn-h">${KN_SEC==="All"?"Latest News &amp; Features":esc(KN_SEC)}</h2>${S.length>1?`<div class="kn-chips">${["All",...S].map(n=>`<button type="button" class="kn-chip ${KN_SEC===n?"on":""}" data-knsec="${esc(n)}">${n==="All"?"All":esc(n)}</button>`).join("")}</div>`:""}</div>
+  ${L.length?L.map((x,i)=>`<article class="kn-row"><a class="kn-thumb" ${knHref(x)} tabindex="-1" aria-hidden="true">${artFor(x.art,"kr"+i)}</a><div class="kn-rb"><span class="kn-kick">${x.cat}</span><h3><a ${knHref(x)}>${x.title}</a></h3><div class="kn-by">${x.by} <span>|</span> ${knWhen(x)}${x.t==="h"?` <span>|</span> Read at ${x.by} \u2197`:""}${x.t==="h"&&ADS.admin?` <button type="button" class="nf-del" data-nfdel="${esc(x.id)}">Remove</button>`:""}</div>${x.sum?`<p>${x.sum}</p>`:""}</div></article>`).join(""):`<p class="nf-empty">Nothing in this section yet. Fresh stories arrive every morning.</p>`}
+  ${A.length>KN_N?`<button type="button" class="kn-more" data-knmore>Load more stories</button>`:""}</section>`}
+function knSectionsHTML(){const A=knItems(),B=KN_SECS.map(([n])=>[n,A.filter(x=>x.sec===n)]).filter(([,L])=>L.length);if(B.length<2)return "";
+  return `<section class="kn-secs" aria-label="News by section">${B.map(([n,L])=>{const t=L.find(x=>x.img)||L[0],o=L.filter(x=>x!==t).slice(0,4);return `<div class="kn-box"><h3><button type="button" data-knsec="${esc(n)}" data-kngo>${esc(n)} \u00BB</button></h3><a class="kn-box-top" ${knHref(t)}><span class="kn-box-img">${artFor(t.art,"kb"+n.length)}</span><b>${t.title}</b></a>${o.length?`<ul>${o.map(x=>`<li><a ${knHref(x)}>${x.title}</a></li>`).join("")}</ul>`:""}</div>`}).join("")}</section>`}
+function knRefresh(scroll){const r=$("#knRiver");if(!r)return;r.outerHTML=knRiverHTML();if(scroll){const n=$("#knRiver");if(n)n.scrollIntoView({behavior:"smooth",block:"start"})}}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-knsec]");if(c){KN_SEC=c.dataset.knsec;KN_N=12;knRefresh(c.hasAttribute("data-kngo"));return}
+  if(e.target.closest("[data-knmore]")){KN_N+=12;knRefresh(false)}});
 /* ---------- weather ---------- */
 const WX={
   clear:{label:"Clear",icon:"sun",t:58,feels:56,wind:"SSE 6 mph",hum:28,vis:"10 mi",pres:"30.12 in",sky:["#3f86c9","#a7d3f2"]},
@@ -5637,6 +5718,34 @@ function wxMoon(date){const J=date.getTime()/864e5+2440587.5,p=(((J-2451550.1)/2
 function moonSVG(p,r=30){const k=Math.cos(2*Math.PI*p),rx=Math.abs(k)*r,wax=p<.5,cres=k>0;const outer=wax?`M0 ${-r}A${r} ${r} 0 0 1 0 ${r}`:`M0 ${-r}A${r} ${r} 0 0 0 0 ${r}`;
   const inner=wax?`A${rx} ${r} 0 0 ${cres?0:1} 0 ${-r}`:`A${rx} ${r} 0 0 ${cres?1:0} 0 ${-r}`;
   return `<svg viewBox="-36 -36 72 72" class="wx2-moon" aria-hidden="true"><circle r="${r}" class="wx2-moon-dark"/><path d="${outer}${inner}Z" class="wx2-moon-lit"/></svg>`}
+/* ---------- live Ogden weather from the National Weather Service (real site only) ---------- */
+let WXL=null,WXL_AT=0,WXL_BUSY=false;
+const wxlMode=(f,day)=>{f=String(f||"").toLowerCase();return /thunder|t-storm/.test(f)?"storm":/snow|flurr|sleet|blizz|ice pellet|freezing/.test(f)?"snow":/rain|shower|drizzle/.test(f)?"rain":(/cloud|overcast|fog|haze|smoke/.test(f)&&!/partly|mostly clear|mostly sunny/.test(f))?"cloudy":day?"clear":"night"};
+const wxlIcon=(f,day)=>{f=String(f||"").toLowerCase();return /thunder|t-storm/.test(f)?"storm":/snow|flurr|sleet|blizz/.test(f)?"snow":/rain|shower|drizzle/.test(f)?"rain":/partly|mostly sunny|mostly clear/.test(f)?"pcloud":/cloud|overcast|fog/.test(f)?"cloud":day?"sun":"moon"};
+const wxlDeg=w=>{const m=String(w||"").match(/^([NSEW]{1,3})/);const L=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];return m&&L.includes(m[1])?L.indexOf(m[1])*22.5:0};
+const wxlTitle=t=>String(t||"").replace(/\b\w/g,c=>c.toUpperCase());
+async function wxlFetch(){if(WXL_BUSY||!window.BN_AUTH)return;WXL_BUSY=true;
+  try{const r=await fetch("/api.php?r=wx_full&_="+Date.now(),{headers:{"X-BN":"1"},credentials:"same-origin"});const j=await r.json();
+    if(j&&j.at&&(j.obs||(Array.isArray(j.hours)&&j.hours.length))){WXL=j;WXL_AT=Date.now();wxlApply(true)}}catch(e){}
+  WXL_BUSY=false}
+function wxlApply(redraw){if(!WXL)return;const o=WXL.obs||{},h0=(WXL.hours||[])[0]||{},sun=wxSun(new Date()),day=Date.now()>sun.rise&&Date.now()<sun.set;
+  const t=o.t!=null?o.t:h0.t,label=wxlTitle(o.txt||h0.f||"");if(t==null)return;
+  const mode=wxlMode(label||h0.f,day),pops=(WXL.hours||[]).slice(0,24).map(h=>+h.pop||0);
+  WX[mode]=Object.assign({},WX[mode],{t:numIn(t,-80,140,0),feels:numIn(o.feels!=null?o.feels:t,-90,150,0),label:noTags(label||WX[mode].label).slice(0,40),hum:o.hum!=null?numIn(o.hum,0,100,0):numIn(h0.hum,0,100,0),pres:o.pres?(+o.pres).toFixed(2)+" in":"--",icon:day?WX[mode].icon:(mode==="clear"?"moon":WX[mode].icon)});
+  WX_X[mode]=Object.assign({},WX_X[mode],{deg:o.deg!=null?numIn(o.deg,0,360,0):wxlDeg(h0.w),spd:numIn(o.spd!=null?o.spd:parseInt(String(h0.w).replace(/^\D+/,""))||0,0,200,0),gust:numIn(o.gust!=null?o.gust:(o.spd||0),0,250,0),dew:o.dew!=null?numIn(o.dew,-80,100,0):null,vis:o.vis!=null?numIn(o.vis,0,10,10):10,pop:pops.length?Math.max(...pops):0,trend:0,uv:null,aqi:null,pin:null,snow:null,cloud:null});
+  wxMode=mode;setHdrWx();
+  if(redraw&&location.hash==="#weather"&&!$(".scrim")){cancelAnimationFrame(wxRAF);cancelAnimationFrame(radarRAF);const y=scrollY;app.innerHTML=vWeather();startWx();startRadar();scrollTo(0,y)}}
+function wxlData(D){const L=WXL,tz={timeZone:WX_TZ};
+  D.hours=(L.hours||[]).slice(0,24).map(h=>{const d=new Date(h.ts*1000),hh=+d.toLocaleString("en-US",{hour:"numeric",hour12:false,timeZone:WX_TZ})%24;return {h:hh,t:numIn(h.t,-80,140,0),pop:numIn(h.pop,0,100,0),lbl:hh===0?"12a":hh<12?hh+"a":hh===12?"12p":(hh-12)+"p"}});
+  const P=L.periods||[],days=[];
+  for(let i=0;i<P.length&&days.length<7;i++){const p=P[i],d=new Date(p.ts*1000);
+    if(p.d){const n=P[i+1]&&!P[i+1].d?P[i+1]:null;days.push({name:days.length?d.toLocaleDateString("en-US",{weekday:"short",...tz}):"Today",date:d.toLocaleDateString("en-US",{month:"short",day:"numeric",...tz}),icon:wxlIcon(p.f,true),hi:numIn(p.t,-80,140,0),lo:n?numIn(n.t,-80,140,0):null,pop:Math.max(+p.pop||0,n?+n.pop||0:0),f:noTags(p.f)});if(n)i++}
+    else if(!days.length)days.push({name:"Tonight",date:d.toLocaleDateString("en-US",{month:"short",day:"numeric",...tz}),icon:wxlIcon(p.f,false),hi:null,lo:numIn(p.t,-80,140,0),pop:+p.pop||0,f:noTags(p.f)})}
+  days.forEach((d,i)=>{if(d.lo==null)d.lo=days[i+1]?Math.min(d.hi,days[i+1].hi)-10:d.hi-12;if(d.hi==null)d.hi=Math.max(D.w.t,d.lo)});
+  if(days.length){D.days=days;D.hi=Math.max(days[0].hi,D.w.t);D.lo=Math.min(days[0].lo,D.w.t)}
+  D.live=true;D.obsAt=L.obs&&L.obs.ts?new Date(L.obs.ts*1000):new Date(L.at*1000);D.stn=L.obs&&L.obs.stn?noTags(L.obs.stn):"National Weather Service";
+  D.alerts=(L.alerts||[]).slice(0,4).map(a=>({e:noTags(a.e),h:noTags(a.h),d:noTags(a.d),end:+a.end||0,sev:a.sev==="hi"?"hi":"lo"}));
+  D.text=P.slice(0,3).map(p=>({n:noTags(p.n),t:noTags(p.txt)})).filter(p=>p.t);return D}
 function wxData(mode){const w=WX[mode],x=WX_X[mode],now=new Date(),h0=+now.toLocaleString("en-US",{hour:"numeric",hour12:false,timeZone:WX_TZ})%24;
   const A=mode==="clear"||mode==="night"?13:mode==="cloudy"?8:6,cur=h=>Math.cos(2*Math.PI*(h-15)/24);
   const hours=Array.from({length:24},(_,i)=>{const h=(h0+i)%24,t=Math.round(w.t+A/2*(cur(h)-cur(h0)));const pop=Math.max(0,Math.min(100,Math.round(x.pop*(mode==="storm"?(h>=13&&h<=21?1:.45):mode==="rain"?(i<10?1:.6):mode==="snow"?(i<14?1:.7):1)+(mode==="cloudy"?(i>12?25:0):0))));return {h,t,pop,lbl:h===0?"12a":h<12?h+"a":h===12?"12p":(h-12)+"p"}});
@@ -5656,7 +5765,7 @@ function wxData(mode){const w=WX[mode],x=WX_X[mode],now=new Date(),h0=+now.toLoc
     pollen:[["Tree",mode==="clear"?1:0],["Grass",1],["Weed",mode==="clear"?2:1],["Mold",mode==="rain"||mode==="storm"?3:1]]};
   const sc=(v)=>Math.max(1,Math.min(10,Math.round(v)));
   const out=[["Skiing & riding","snow",sc(mode==="snow"?9:mode==="clear"?5:4),"#powersports"],["Fishing at Pineview","drop",sc({clear:7,night:3,cloudy:8,rain:5,snow:4,storm:1}[mode]),"#classifieds"],["Hiking","sun",sc({clear:9,night:3,cloudy:7,rain:3,snow:3,storm:1}[mode]),"#classifieds"],["Off-road & ATV","atv",sc({clear:9,night:4,cloudy:8,rain:4,snow:5,storm:1}[mode]),"#powersports"],["Hunting","pin",sc({clear:8,night:4,cloudy:9,rain:6,snow:7,storm:2}[mode]),"#classifieds"],["RV & camping","rv",sc({clear:7,night:5,cloudy:6,rain:3,snow:2,storm:1}[mode]),"#rv"]];
-  return {w,x,hours,hi,lo,days,sun,moon,mtn,roads,air,out,now}}
+  const D0={w,x,hours,hi,lo,days,sun,moon,mtn,roads,air,out,now};return WXL&&window.BN_AUTH?wxlData(D0):D0}
 /* gauges */
 const gPt=(cx,cy,r,deg)=>[cx+r*Math.cos(deg*Math.PI/180),cy+r*Math.sin(deg*Math.PI/180)];
 function gArcPath(cx,cy,r,a,b){const [x1,y1]=gPt(cx,cy,r,a),[x2,y2]=gPt(cx,cy,r,b);return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`}
@@ -5684,33 +5793,34 @@ function wxHourChart(H){const W=720,Hh=210,pl=34,pr=12,pt=24,pb=36,iw=W-pl-pr,ih
 function wxSunArc(sun,now){const tot=sun.set-sun.rise,f=Math.max(0,Math.min(1,(now-sun.rise)/tot)),up=now>sun.rise&&now<sun.set,[x,y]=[20+f*200,110-Math.sin(f*Math.PI)*84];
   return `<svg viewBox="0 0 240 128" class="wx2-sunsvg" aria-hidden="true"><line x1="8" x2="232" y1="110" y2="110" class="wx2-grid"/><path d="M20 110 Q120 -58 220 110" class="wx2-sunpath"/>${up?`<path d="M20 110 Q${(20+f*100).toFixed(0)} ${(110-f*168).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)}" class="wx2-sunpast"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" class="wx2-sundot"/>`:`<circle cx="${now<sun.rise?20:220}" cy="110" r="7" class="wx2-sundot off"/>`}<text x="20" y="126" class="wx2-ax">${wxTime(sun.rise)}</text><text x="220" y="126" class="wx2-ax">${wxTime(sun.set)}</text></svg>`}
 function vWeather(){
+  if(window.BN_AUTH&&Date.now()-WXL_AT>10*6e4)setTimeout(wxlFetch,0);
   const D=wxData(wxMode),{w,x}=D,feelsCls=D.w.feels<32?"cold":"",uvB=[[2,"g"],[5,"y"],[7,"o"],[10,"r"],[12,"v"]],aqB=[[50,"g"],[100,"y"],[150,"o"],[200,"r"],[300,"v"]];
   const uvTxt=x.uv<=2?"Low":x.uv<=5?"Moderate":x.uv<=7?"High":"Very high",aqTxt=x.aqi<=50?"Good":x.aqi<=100?"Moderate":"Unhealthy for some";
   const comfort=x.dew<35?"Dry":x.dew<50?"Comfortable":x.dew<60?"A little humid":"Muggy";
   const dl=D.sun.set-D.sun.rise,dlH=Math.floor(dl/36e5),dlM=Math.round(dl%36e5/6e4);
   const dmin=Math.min(...D.days.map(d=>d.lo)),dmax=Math.max(...D.days.map(d=>d.hi));
   const G=(title,body,foot,cls="")=>`<article class="wx2-g ${cls}"><h3>${title}</h3>${body}${foot?`<p class="wx2-gfoot">${foot}</p>`:""}</article>`;
-  const alert=wxMode==="storm"||wxMode==="snow"?`<div class="alert" style="margin-bottom:20px">${ico("bell")}<div><b>${wxMode==="snow"?"Winter Weather Advisory (example)":"Severe Thunderstorm Watch (example)"}</b><div class="meta">${wxMode==="snow"?"4\u20138 inches on benches, 10\u201316 inches in the Ogden Valley. Slick commutes on US-89 and I-15.":"Gusts to 60 mph and small hail possible along the Wasatch Front through 9 pm."}</div></div></div>`:"";
+  const alert=D.live?D.alerts.map(a=>`<div class="alert" style="margin-bottom:12px">${ico("bell")}<div><b>${esc(a.e)}</b>${a.end?` <span class="meta">until ${esc(new Date(a.end).toLocaleString("en-US",{weekday:"short",hour:"numeric",minute:"2-digit",timeZone:WX_TZ}))}</span>`:""}<div class="meta">${esc(a.h||a.d)}</div></div></div>`).join("")+(D.alerts.length?"<div style=\"height:8px\"></div>":""):wxMode==="storm"||wxMode==="snow"?`<div class="alert" style="margin-bottom:20px">${ico("bell")}<div><b>${wxMode==="snow"?"Winter Weather Advisory (example)":"Severe Thunderstorm Watch (example)"}</b><div class="meta">${wxMode==="snow"?"4\u20138 inches on benches, 10\u201316 inches in the Ogden Valley. Slick commutes on US-89 and I-15.":"Gusts to 60 mph and small hail possible along the Wasatch Front through 9 pm."}</div></div></div>`:"";
   return `<section class="wx-hero" aria-label="Current conditions"><canvas id="wxCanvas" aria-hidden="true"></canvas>
     <div class="wrap"><div class="wx-now"><div class="wx-place">${ico("pin","i","width:14px;height:14px;vertical-align:-2px")} Ogden, Utah \u00B7 4,300 ft</div>
       <div class="wx-temp mono" style="font-family:var(--f-display)">${w.t}\u00B0</div><div class="wx-cond">${w.label}</div><div style="opacity:.85">Feels like ${w.feels}\u00B0 \u00B7 H ${D.hi}\u00B0 L ${D.lo}\u00B0 \u00B7 ${wxDir(x.deg)} ${x.spd} mph</div>
-      <div class="wx-switch" role="group" aria-label="Preview conditions">${Object.entries(WX).map(([k,v])=>`<button data-wx="${k}" class="${k===wxMode?"on":""}">${v.label}</button>`).join("")}</div>
-      <div class="demo-note">Example conditions for previewing the page. Tap a sky above to see how every section changes.</div></div>
-      <div class="wx-glass"><div><span>Wind</span><b>${wxDir(x.deg)} ${x.spd}</b></div><div><span>Humidity</span><b>${w.hum}%</b></div><div><span>Visibility</span><b>${x.vis} mi</b></div><div><span>Pressure</span><b>${w.pres}</b></div><div><span>Sunrise</span><b>${wxTime(D.sun.rise)}</b></div><div><span>Sunset</span><b>${wxTime(D.sun.set)}</b></div></div></div></section>
+      ${D.live?`<div class="wx-live">\u25CF Live \u00B7 ${esc(D.stn)} \u00B7 updated ${wxTime(D.obsAt)} \u00B7 National Weather Service</div></div>`:window.BN_AUTH?`<div class="wx-live">Loading live conditions\u2026</div></div>`:`<div class="wx-switch" role="group" aria-label="Preview conditions">${Object.entries(WX).map(([k,v])=>`<button data-wx="${k}" class="${k===wxMode?"on":""}">${v.label}</button>`).join("")}</div>
+      <div class="demo-note">Example conditions for previewing the page. Tap a sky above to see how every section changes.</div></div>`}
+      <div class="wx-glass"><div><span>Wind</span><b>${wxDir(x.deg)} ${x.spd}</b></div><div><span>Humidity</span><b>${w.hum}%</b></div><div><span>Visibility</span><b>${x.vis>=10?"10+":x.vis} mi</b></div><div><span>Pressure</span><b>${w.pres}</b></div><div><span>Sunrise</span><b>${wxTime(D.sun.rise)}</b></div><div><span>Sunset</span><b>${wxTime(D.sun.set)}</b></div></div></div></section>
   ${wxtHTML()}
   <div class="wrap section wx2">
     ${ptBlock("weather")}
     ${alert}
-    <div class="sec-head"><div><div class="eyebrow">Instruments \u00B7 updated ${wxTime(D.now)}</div><h2>Conditions right now</h2></div></div>
+    <div class="sec-head"><div><div class="eyebrow">${D.live?`Measured at ${esc(D.stn)} \u00B7 ${wxTime(D.obsAt)}`:`Instruments \u00B7 updated ${wxTime(D.now)}`}</div><h2>Conditions right now</h2></div></div>
     <div class="wx2-gauges">
       ${G("Temperature",gThermo(w.t,D.hi,D.lo,w.feels),w.feels<w.t-3?"Wind chill makes it feel colder.":w.t>=80?"Stay hydrated outdoors.":"Close to what it feels like.",feelsCls)}
       ${G("Wind",gCompass(x.deg,x.spd,x.gust),`From the ${wxDir(x.deg)} (${x.deg}\u00B0) \u00B7 Gusts ${x.gust} mph`)}
-      ${G("Humidity",gRing(w.hum,w.hum+"%",""),`Dew point ${x.dew}\u00B0 \u00B7 ${comfort}`)}
-      ${G("Pressure",gBaro(parseFloat(w.pres),x.trend),x.trend<-.05?"Falling fast. Unsettled weather ahead.":x.trend<0?"Slowly falling.":"Rising or steady. Fair weather.")}
-      ${G("UV index",gArc(x.uv,0,12,uvB,x.uv,uvTxt,[3,6,9]),x.uv>=3?"Wear sunscreen at higher elevations.":"No protection needed.")}
-      ${G("Air quality",gArc(x.aqi,0,300,aqB,x.aqi,"AQI \u00B7 "+aqTxt,[100,200]),D.air.inv==="High"?"Inversion is trapping haze in the valley.":"Main pollutant: ozone")}
+      ${G("Humidity",gRing(w.hum,w.hum+"%",""),x.dew==null?"":`Dew point ${x.dew}\u00B0 \u00B7 ${comfort}`)}
+      ${w.pres==="--"?"":G("Pressure",gBaro(parseFloat(w.pres),x.trend),D.live?"Barometer at the airport station.":x.trend<-.05?"Falling fast. Unsettled weather ahead.":x.trend<0?"Slowly falling.":"Rising or steady. Fair weather.")}
+      ${x.uv==null?"":G("UV index",gArc(x.uv,0,12,uvB,x.uv,uvTxt,[3,6,9]),x.uv>=3?"Wear sunscreen at higher elevations.":"No protection needed.")}
+      ${x.aqi==null?"":G("Air quality",gArc(x.aqi,0,300,aqB,x.aqi,"AQI \u00B7 "+aqTxt,[100,200]),D.air.inv==="High"?"Inversion is trapping haze in the valley.":"Main pollutant: ozone")}
       ${G("Visibility",gBar(x.vis,10,x.vis,"miles",["0","2.5","5","7.5","10+"]),x.vis<3?"Low visibility. Use headlights.":x.vis<7?"Some haze or precipitation.":"Clear views to the Great Salt Lake.")}
-      ${G("Precipitation",`<div class="wx2-pp"><div class="wx2-pp-drop" style="--f:${x.pop}%">${ico(wxMode==="snow"?"snow":"drop","i","width:34px;height:34px")}</div><div><b>${x.pop}%</b><span>chance today</span></div></div><div class="wx2-pp-row"><div><span>Last 24 h</span><b>${x.pin.toFixed(2)} in</b></div><div><span>Snow</span><b>${x.snow} in</b></div><div><span>Clouds</span><b>${x.cloud}%</b></div></div>`,"")}
+      ${G("Precipitation",`<div class="wx2-pp"><div class="wx2-pp-drop" style="--f:${x.pop}%">${ico(wxMode==="snow"?"snow":"drop","i","width:34px;height:34px")}</div><div><b>${x.pop}%</b><span>${D.live?"chance, next 24 hours":"chance today"}</span></div></div>${D.live?`<p class="wx2-gfoot" style="margin-top:10px">${esc((D.days[0]||{}).f||"")}</p>`:`<div class="wx2-pp-row"><div><span>Last 24 h</span><b>${x.pin.toFixed(2)} in</b></div><div><span>Snow</span><b>${x.snow} in</b></div><div><span>Clouds</span><b>${x.cloud}%</b></div></div>`}`,"")}
     </div>
     <div class="wx2-two">
       <section class="wx2-card wx2-span2"><div class="wx2-ch"><div><div class="eyebrow">Next 24 hours</div><h3>Temperature &amp; precipitation</h3></div><div class="wx2-key"><span><i class="k-line"></i>Temperature</span><span><i class="k-bar"></i>Chance of rain or snow</span></div></div><div class="wx2-chart-wrap">${wxHourChart(D.hours)}</div></section>
@@ -5719,15 +5829,15 @@ function vWeather(){
         <div class="wx2-kv"><div><span>Solar noon</span><b>${wxTime(D.sun.noon)}</b></div><div><span>Golden hour</span><b>${wxTime(new Date(D.sun.set-36e5))}</b></div></div></section>
     </div>
     <div class="wx2-two">
-      <section class="wx2-card wx2-span2"><div class="eyebrow">10-day outlook</div><h3>Forecast</h3>
+      <section class="wx2-card wx2-span2"><div class="eyebrow">${D.live?"7-day outlook \u00B7 National Weather Service":"10-day outlook"}</div><h3>Forecast</h3>
         <div class="wx2-days">${D.days.map(d=>{const a=(d.lo-dmin)/(dmax-dmin)*100,b=(d.hi-dmin)/(dmax-dmin)*100;return `<div class="wx2-day"><b>${d.name}</b><small>${d.date}</small>${ico(d.icon,"i","width:22px;height:22px")}<span class="wx2-pop ${d.pop?"":"z"}">${d.pop?d.pop+"%":""}</span><span class="wx2-lo">${d.lo}\u00B0</span><span class="wx2-rng"><i style="left:${a.toFixed(1)}%;width:${Math.max(4,b-a).toFixed(1)}%"></i></span><span class="wx2-hi">${d.hi}\u00B0</span></div>`}).join("")}</div></section>
-      <section class="wx2-card"><div class="eyebrow">Almanac \u00B7 sample figures</div><h3>Today vs. normal</h3>
+      ${D.live?`<section class="wx2-card"><div class="eyebrow">Forecaster's notes</div><h3>What to expect</h3><div class="wx2-txt">${D.text.map(p=>`<p><b>${esc(p.n)}:</b> ${esc(p.t)}</p>`).join("")}</div><a class="link wx2-more" href="https://forecast.weather.gov/MapClick.php?lat=41.223&lon=-111.9738" target="_blank" rel="noopener">Full NWS forecast \u2197</a></section>`:`<section class="wx2-card"><div class="eyebrow">Almanac \u00B7 sample figures</div><h3>Today vs. normal</h3>
         <div class="wx2-alm">${[["Normal high",(55)+"\u00B0"],["Normal low","34\u00B0"],["Record high","74\u00B0 (1999)"],["Record low","8\u00B0 (1955)"],["Month to date","0.42 in"],["Normal for month","1.44 in"],["Water year","1.10 in"],["Season snowfall",(wxMode==="snow"?"9.5":"3.5")+" in"]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>
-        <div class="wx2-cmp"><span>Today's high</span><div class="wx2-cmpbar"><i style="width:${Math.min(100,D.hi/80*100)}%"></i><em style="left:${55/80*100}%"></em></div><small>${D.hi>55?`${D.hi-55}\u00B0 above`:`${55-D.hi}\u00B0 below`} normal</small></div></section>
+        <div class="wx2-cmp"><span>Today's high</span><div class="wx2-cmpbar"><i style="width:${Math.min(100,D.hi/80*100)}%"></i><em style="left:${55/80*100}%"></em></div><small>${D.hi>55?`${D.hi-55}\u00B0 above`:`${55-D.hi}\u00B0 below`} normal</small></div></section>`}
     </div>
   </div>
   <section class="section band wx2-dopband"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">NEXRAD Doppler \u00B7 KMTX Salt Lake City</div><h2>Doppler radar</h2></div><a class="btn btn-ghost btn-sm" href="https://radar.weather.gov/station/kmtx/standard" target="_blank" rel="noopener">${ico("radar","i","width:16px;height:16px")}Live NWS radar \u2197</a></div>
-    <div class="wx2-dop">
+    ${D.live?`<div class="wx2-liveradar"><img src="https://radar.weather.gov/ridge/standard/KMTX_loop.gif?t=${Math.floor(Date.now()/6e5)}" alt="Live NWS radar loop for northern Utah from the KMTX radar" loading="lazy"><p class="meta">Live loop from the National Weather Service KMTX radar on Promontory Point. Updates every few minutes.</p></div>`:`<div class="wx2-dop">
       <div class="wx2-dopmain"><div class="wx2-scope"><canvas id="dop" aria-label="Doppler radar display centered on the KMTX radar at Promontory Point"></canvas>
         <div class="wx2-hud tl"><b>KMTX</b> Promontory Pt, UT<br><span id="dopProd">Base reflectivity \u00B7 0.5\u00B0</span></div><div class="wx2-hud tr"><span id="dopTime">--</span><br><span id="dopMode">LOOP</span></div>
         <div class="wx2-legend" id="dopLeg"></div></div>
@@ -5740,16 +5850,18 @@ function vWeather(){
         <div class="wx2-cells"><div class="eyebrow">Storm cell tracking</div><div id="dopCells"></div></div>
       </aside>
     </div>
-    <p class="meta wx2-dopnote">Simulated NEXRAD display built to match how the KMTX radar sees northern Utah. The site can't stream outside data, so use <a class="link" href="https://radar.weather.gov/station/kmtx/standard" target="_blank" rel="noopener">NWS radar</a> or <a class="link" href="https://www.rainviewer.com/map.html?loc=41.22,-111.97,8" target="_blank" rel="noopener">RainViewer</a> for the live loop.</p></div></section>
+    <p class="meta wx2-dopnote">Simulated NEXRAD display built to match how the KMTX radar sees northern Utah. The site can't stream outside data, so use <a class="link" href="https://radar.weather.gov/station/kmtx/standard" target="_blank" rel="noopener">NWS radar</a> or <a class="link" href="https://www.rainviewer.com/map.html?loc=41.22,-111.97,8" target="_blank" rel="noopener">RainViewer</a> for the live loop.</p>`}</div></section>
   <section class="section"><div class="wrap"><div class="wx2-three">
-    <section class="wx2-card"><div class="eyebrow">High country</div><h3>Mountain conditions</h3><div class="wx2-mtn">${D.mtn.map(m=>`<div class="wx2-mrow"><div><b>${m.n}</b><small>${m.ft.toLocaleString()} ft</small></div><div class="wx2-mstat"><span><b>${m.t}\u00B0</b>temp</span><span><b>${m.wind}</b>mph</span><span><b>${m.snow24}"</b>24 h</span><span><b>${m.depth}"</b>base</span></div></div>`).join("")}</div></section>
+    ${D.live?`<section class="wx2-card"><div class="eyebrow">Around northern Utah</div><h3>Town temperatures</h3><div class="wx2-mtn" id="wxTowns">${wxlTowns()}</div><a class="link wx2-more" href="https://utahavalanchecenter.org/forecast/ogden" target="_blank" rel="noopener">Ogden mountains avalanche forecast \u2197</a></section>
+    <section class="wx2-card"><div class="eyebrow">Getting around</div><h3>Roads &amp; canyons</h3><div class="wx2-roads">${["I-15 Ogden to Layton","I-84 Weber Canyon","US-89 Ogden to Logan","SR-39 Ogden Canyon","SR-167 Trappers Loop"].map(n=>`<div class="wx2-road"><span class="wx2-dot2"></span><div><b>${n}</b></div></div>`).join("")}</div><p class="meta" style="margin:10px 0 0">For live road conditions, closures and cameras, check UDOT.</p><a class="link wx2-more" href="https://udottraffic.utah.gov" target="_blank" rel="noopener">Live roads &amp; cameras on UDOT Traffic \u2197</a></section>
+    <section class="wx2-card"><div class="eyebrow">Breathe easy</div><h3>Air quality</h3><p class="meta" style="margin:0 0 12px">Winter inversions can trap haze in the Ogden valley. Check today's air quality and burn conditions before heading out.</p><div class="wx2-airlinks"><a class="btn btn-ghost btn-sm" href="https://air.utah.gov/currentconditions.php?id=bv" target="_blank" rel="noopener">Utah DEQ air quality \u2197</a><a class="btn btn-ghost btn-sm" href="https://www.airnow.gov/?city=Ogden&state=UT&country=USA" target="_blank" rel="noopener">AirNow Ogden \u2197</a></div></section>`:`<section class="wx2-card"><div class="eyebrow">High country</div><h3>Mountain conditions</h3><div class="wx2-mtn">${D.mtn.map(m=>`<div class="wx2-mrow"><div><b>${m.n}</b><small>${m.ft.toLocaleString()} ft</small></div><div class="wx2-mstat"><span><b>${m.t}\u00B0</b>temp</span><span><b>${m.wind}</b>mph</span><span><b>${m.snow24}"</b>24 h</span><span><b>${m.depth}"</b>base</span></div></div>`).join("")}</div></section>
     <section class="wx2-card"><div class="eyebrow">Getting around</div><h3>Roads &amp; canyons</h3><div class="wx2-roads">${D.roads.map(r=>`<div class="wx2-road"><span class="wx2-dot2 ${r.l}"></span><div><b>${r.n}</b><small>${r.s}</small></div></div>`).join("")}</div><a class="link wx2-more" href="https://udottraffic.utah.gov" target="_blank" rel="noopener">Live cameras on UDOT Traffic \u2197</a></section>
     <section class="wx2-card"><div class="eyebrow">Breathe easy</div><h3>Air &amp; allergies</h3>
       <div class="wx2-kv three"><div><span>PM2.5</span><b>${D.air.pm25}</b><small>\u00B5g/m\u00B3</small></div><div><span>Ozone</span><b>${D.air.o3}</b><small>ppb</small></div><div><span>NO\u2082</span><b>${D.air.no2}</b><small>ppb</small></div></div>
       <div class="wx2-pollen">${D.air.pollen.map(([n,v])=>`<div><span>${n}</span><div class="wx2-pbar">${[0,1,2,3].map(k=>`<i class="${k<v?"on l"+v:""}"></i>`).join("")}</div><small>${["None","Low","Moderate","High"][v]}</small></div>`).join("")}</div>
-      <div class="wx2-inv"><span>Valley inversion risk</span><b class="pill ${D.air.inv==="High"?"bad":D.air.inv==="Moderate"?"warn":"good"}">${D.air.inv}</b></div></section>
+      <div class="wx2-inv"><span>Valley inversion risk</span><b class="pill ${D.air.inv==="High"?"bad":D.air.inv==="Moderate"?"warn":"good"}">${D.air.inv}</b></div></section>`}
   </div></div></section>
-  <section class="section band"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Plan your weekend</div><h2>Outdoor activity index</h2></div></div>
+  <section class="section band"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">${D.live?"Plan your day \u00B7 rough guide from current conditions":"Plan your weekend"}</div><h2>Outdoor activity index</h2></div></div>
     <div class="wx2-out">${D.out.map(([n,ic,s,href])=>`<a class="wx2-oi" href="${href}">${ico(ic,"i","width:24px;height:24px")}<div><b>${n}</b><div class="wx2-ob"><i style="width:${s*10}%" class="${s>=7?"good":s>=4?"warn":"bad"}"></i></div><small>${s}/10 \u00B7 ${s>=7?"Great day for it":s>=4?"Fair":"Stay in"}</small></div></a>`).join("")}</div></div></section>
   <section class="section"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">The latest in weather tech</div><h2>How today's forecast gets made</h2></div></div>
     <div class="tech">${[
@@ -6404,7 +6516,7 @@ function uRow(u){return `<tr class="${uSel.has(u.id)?"sel":""}"><td><input type=
   <td class="num">${u.listings}</td><td class="num">${u.sales}</td><td class="num">${u.rating?u.rating.toFixed(1):"\u2014"}</td><td class="mono" style="white-space:nowrap">${u.joined}</td>
   <td><div class="acts">${u.status==="Pending"||u.status==="Deactivated"?`<button class="btn btn-accent btn-sm" data-uact="activate" data-uid="${u.id}">Activate</button>`:""}${u.status==="Suspended"||u.status==="Banned"?`<button class="btn btn-ghost btn-sm" data-uact="reinstate" data-uid="${u.id}">Reinstate</button>`:""}<button class="btn btn-ghost btn-sm" data-uopen="${u.id}">Manage</button></div></td></tr>`}
 function vAdminUsers(){
-  const head=`<section class="page-head"><div class="wrap wide"><div><div class="crumbs"><a href="#home">Home</a> / Admin / Users</div><h1>User management</h1><p>Activate accounts, manage trusted sellers, and control access for every member.</p></div></div></section>`;
+  const head=`<section class="page-head"><div class="wrap wide"><div><div class="crumbs"><a href="#home">Home</a> / Admin / Users</div><h1>User management</h1><p>Activate accounts, manage trusted sellers, and control access for every member.</p></div>${ADS.admin&&window.BN_ME&&window.BN_ME.admin?`<button class="btn btn-accent" type="button" data-bnnew style="align-self:flex-end;flex:none">${ico("plus","i","width:16px;height:16px")}New member</button>`:""}</div></section>`;
   if(ADS.mode==="loading")return head+`<div class="wrap section"><div class="empty">Loading accounts\u2026</div></div>`;
   if(!ADS.admin)return head+`<div class="wrap section"><div class="empty">${ico("shield","i","width:28px;height:28px")}<p><b>User management is for site admins.</b><br>Sign in with an owner or editor account.</p></div></div>`;
   const U=allUsers(),cnt=k=>U.filter(u=>k==="All"?true:k==="Trusted"?u.trusted:u.status===k).length;
@@ -6504,8 +6616,9 @@ function acctMenuHTML(){
     ${it("#dashboard","chart","My Dashboard","overview")}
     ${grp("sell","tag","Buying &amp; selling",[it("#dashboard","list","My listings","listings"),it("#import","upload","Bulk import"),it("#dashboard","gavel","Auctions &amp; bids","auctions"),it("#dashboard","cart","Purchases","purchases",purch),it("#dashboard","cash","Sales &amp; payouts","sales"),it("#dashboard","star","Featured &amp; plans","plans")],purch)}
     ${grp("comm","user","Community",[it("#social","user","Clubs &amp; Groups"),it("#social--new","plus","Create a group"),it("#dashboard","news","My blog posts","posts")])}
-    ${grp("acct","gear","Account",[it("#dashboard","user","Profile &amp; contact","profile"),it("#dashboard","gear","Account settings","settings")].concat(window.BN_AUTH&&window.BN_ME?[`<a href="#dashboard" data-bnsec role="menuitem">${ico("lock","i","width:18px;height:18px")}Two-step sign-in${window.BN_ME.mfa?' <small style="color:#1a6b3c;font-weight:700">On</small>':""}</a>`].concat(window.BN_ME.admin?[`<a href="#dashboard" data-bnsms role="menuitem">${ico("phone","i","width:18px;height:18px")}Text codes for sign-ups</a>`,`<a href="#dashboard" data-bngoogle role="menuitem">${ico("user","i","width:18px;height:18px")}Sign in with Google</a>`,`<a href="#dashboard" data-bnmail role="menuitem">${ico("mail","i","width:18px;height:18px")}Test site email</a>`,`<a href="#dashboard" data-bnclean role="menuitem">${ico("shield","i","width:18px;height:18px")}Server cleanup</a>`]:[]).concat([`<a href="#home" data-signout role="menuitem">${ico("x","i","width:18px;height:18px")}Sign out</a>`]):[]))}
-    ${ADS.admin?grp("admin","shield","Admin",[it("#admin-approvals","shield","Approvals",null,apN),it("#admin-users","user","Users",null,upend),it("#admin-ads","folder","Ads",null,pend),it("#admin-inbox","mail","Inbox",null,inbox),it("#admin-posts","news","Blog posts",null,postsN),it("#admin-orders","cart","Shop orders",null,ordN),it("#admin-media","grid","Media"),it("#businesses","store","Businesses")],apN+upend+pend+inbox+ordN,"admin"):""}`;
+    ${grp("acct","gear","Account",[it("#dashboard","user","Profile &amp; contact","profile"),it("#dashboard","gear","Account settings","settings")].concat(window.BN_AUTH&&window.BN_ME?[`<a href="#dashboard" data-bnsec role="menuitem">${ico("lock","i","width:18px;height:18px")}Two-step sign-in${window.BN_ME.mfa?' <small style="color:#1a6b3c;font-weight:700">On</small>':""}</a>`].concat(window.BN_ME.admin?[`<a href="#dashboard" data-bnsms role="menuitem">${ico("phone","i","width:18px;height:18px")}Text codes for sign-ups</a>`,`<a href="#dashboard" data-bngoogle role="menuitem">${ico("user","i","width:18px;height:18px")}Sign in with Google</a>`,`<a href="#dashboard" data-bnmail role="menuitem">${ico("mail","i","width:18px;height:18px")}Test site email</a>`,`<a href="#dashboard" data-bnclean role="menuitem">${ico("shield","i","width:18px;height:18px")}Server cleanup</a>`]:[]):[]))}
+    ${ADS.admin?grp("admin","shield","Admin",[it("#admin-approvals","shield","Approvals",null,apN),it("#admin-users","user","Users",null,upend),it("#admin-ads","folder","Ads",null,pend),it("#admin-inbox","mail","Inbox",null,inbox),it("#admin-posts","news","Blog posts",null,postsN),it("#admin-orders","cart","Shop orders",null,ordN),it("#admin-media","grid","Media"),it("#businesses","store","Businesses")],apN+upend+pend+inbox+ordN,"admin"):""}
+    ${window.BN_ME?`<a href="#home" class="acct-out" data-signout role="menuitem"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</a>`:""}`;
 }
 function setAcct(open){const m=$("#acctMenu"),b=$("#acctBtn");if(!m)return;if(open)m.innerHTML=acctMenuHTML();m.hidden=!open;b.setAttribute("aria-expanded",open)}
 
@@ -6883,16 +6996,16 @@ document.addEventListener("submit",async e=>{const f=e.target;if(f.matches&&f.ma
 /* ---------- self-updating newsroom feed (filled each morning by a scheduled task) ---------- */
 var NF=[];var NF_CATS=["Local news","Outdoor adventure","Restaurants & dining","Events","Arts & entertainment","Sports","Business","Weather","Real estate","Autos","Community"],NF_F="All";const NF_ART={"Local news":"News & Updates","Outdoor adventure":"Adventure","Restaurants & dining":"Food & Dining","Events":"Lifestyle","Arts & entertainment":"History","Sports":"Sports","Business":"Featured Business","Weather":"Travel","Real estate":"Buying & Selling","Autos":"Cars","Community":"Locals"};const NF_ALIAS={"Outdoors":"Outdoor adventure","Restaurants":"Restaurants & dining","Food & Dining":"Restaurants & dining","Dining":"Restaurants & dining","Adventure":"Outdoor adventure"};
 function cleanNF(d,id){d=d||{};const s=(v,n)=>noTags(v==null?"":String(v)).trim().slice(0,n),kind=d.kind==="post"?"post":"headline";
-  const o={id:cleanId(id),kind,title:s(d.title,160),summary:s(d.summary||d.ex,420),source:s(d.source,60),url:safeHttps(d.url),cat:NF_CATS.includes(d.cat)?d.cat:NF_ALIAS[d.cat]||"Local news",at:numIn(typeof d.at==="string"?Date.parse(d.at):d.at,0,9e15,Date.now())};
+  const o={id:cleanId(id),kind,title:s(d.title,160),summary:s(d.summary||d.ex,420),source:s(d.source,60),url:safeHttps(d.url),cat:NF_CATS.includes(d.cat)?d.cat:NF_ALIAS[d.cat]||"Local news",at:numIn(typeof d.at==="string"?Date.parse(d.at):d.at,0,9e15,Date.now()),img:safeHttps(d.img),imgCredit:s(d.imgCredit,100),imgLink:safeHttps(d.imgLink)};
   o.hidden=!!d.hidden;if(kind==="post"){o.author=s(d.author,60)||"Big Nickel Newsroom";o.text=typeof d.text==="string"?d.text.slice(0,20000):"";o.bc=BLOG_CATEGORIES.includes(d.bc)?d.bc:"News & Updates";o.tags=(Array.isArray(d.tags)?d.tags:[]).map(t=>s(t,30)).filter(Boolean).slice(0,6);o.sources=(Array.isArray(d.sources)?d.sources:[]).map(x=>({name:s(x&&x.name,60),url:safeHttps(x&&x.url)})).filter(x=>x.url).slice(0,8);o.m=numIn(d.m,1,30,3)}
   return o}
 function nfSync(){for(let i=POSTS.length-1;i>=0;i--)if(POSTS[i].auto)POSTS.splice(i,1);
-  NF.filter(x=>x.kind==="post"&&x.title&&x.text&&!x.hidden).forEach(x=>POSTS.push({id:"nf-"+x.id,auto:true,title:x.title,ex:x.summary,bc:x.bc,author:x.author,d:new Date(x.at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),ts:x.at,m:x.m,body:textToBody(x.text),cat:"classifieds",tags:x.tags,sources:x.sources}));
+  NF.filter(x=>x.kind==="post"&&x.title&&x.text&&!x.hidden).forEach(x=>POSTS.push({id:"nf-"+x.id,auto:true,title:x.title,ex:x.summary,bc:x.bc,author:x.author,d:new Date(x.at).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}),ts:x.at,m:x.m,body:textToBody(x.text),cat:"classifieds",tags:x.tags,sources:x.sources,xcover:x.img||undefined,imgCredit:x.imgCredit,imgLink:x.imgLink}));
   POSTS.sort((a,b)=>(b.ts||+new Date(b.d))-(a.ts||+new Date(a.d)))}
 function nfLoad(){if(ADS.mode==="live"&&ADS.db){ADS.db.collection("newsfeed").onSnapshot(sn=>{NF=sn.docs.map(d=>cleanNF(d.data(),d.id)).filter(x=>x.id&&x.title);nfSync();const v=(location.hash||"").slice(1);if(v==="news"||v==="home"||v.startsWith("news--")){route._keep=true;route()}},()=>{})}else{NF=(store.get("newsfeed",[])||[]).map(x=>cleanNF(x,x.id)).filter(x=>x.id&&x.title);nfSync();const v=(location.hash||"").slice(1);if(NF.length&&typeof route==="function"&&(v==="news"||v==="home"||v.startsWith("news--")))setTimeout(()=>{route._keep=true;route()},0)}}
 function nfHeadlinesHTML(){const ALL=NF.filter(x=>x.kind==="headline"&&x.url&&!x.hidden).sort((a,b)=>b.at-a.at),used=NF_CATS.filter(c=>ALL.some(x=>x.cat===c));if(NF_F!=="All"&&!used.includes(NF_F))NF_F="All";const H=ALL.filter(x=>NF_F==="All"||x.cat===NF_F).slice(0,8),last=NF.length?Math.max(...NF.map(x=>x.at)):0;
   return `<section class="nf" aria-label="Northern Utah headlines"><div class="nf-h"><span class="nf-live" aria-hidden="true"></span><b>Northern Utah headlines</b><small>${H.length?"Updated "+agoTxt(last):"Updated every morning"}</small></div>${used.length>1?`<div class="nf-chips" role="group" aria-label="Filter headlines">${["All",...used].map(c=>`<button type="button" class="nf-chip ${NF_F===c?"on":""}" data-nff="${esc(c)}" aria-pressed="${NF_F===c}">${esc(c)} <span>${c==="All"?ALL.length:ALL.filter(x=>x.cat===c).length}</span></button>`).join("")}</div>`:""}
-  ${H.length?`<div class="nf-list">${H.map(x=>`<article class="nf-item"><a class="nf-art" href="${esc(x.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${artFor({id:"nf"+x.id,bc:NF_ART[x.cat]||"News & Updates",title:x.title},"n"+x.id)}</a><div class="nf-body"><div class="nf-meta"><span class="nf-cat">${esc(x.cat)}</span><span>${esc(x.source||"Source")} \u00B7 ${agoTxt(x.at)}</span></div><h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p>${esc(x.summary)}</p><div class="nf-foot"><a class="nf-go" href="${esc(x.url)}" target="_blank" rel="noopener">Read at ${esc(x.source||"source")} \u2197</a>${ADS.admin?`<button type="button" class="nf-del" data-nfdel="${esc(x.id)}">Remove</button>`:""}</div></div></article>`).join("")}</div>`:`<p class="nf-empty">Fresh local headlines from Ogden and northern Utah news outlets show up here each morning, with a short summary and a link to the full story.</p>`}</section>`}
+  ${H.length?`<div class="nf-list">${H.map(x=>`<article class="nf-item"><a class="nf-art" href="${esc(x.url)}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${artFor({id:"nf"+x.id,bc:NF_ART[x.cat]||"News & Updates",title:x.title,xcover:x.img},"n"+x.id)}</a><div class="nf-body"><div class="nf-meta"><span class="nf-cat">${esc(x.cat)}</span><span>${esc(x.source||"Source")} \u00B7 ${agoTxt(x.at)}</span></div><h3><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></h3><p>${esc(x.summary)}</p><div class="nf-foot"><a class="nf-go" href="${esc(x.url)}" target="_blank" rel="noopener">Read at ${esc(x.source||"source")} \u2197</a>${ADS.admin?`<button type="button" class="nf-del" data-nfdel="${esc(x.id)}">Remove</button>`:""}</div></div></article>`).join("")}</div>`:`<p class="nf-empty">Fresh local headlines from Ogden and northern Utah news outlets show up here each morning, with a short summary and a link to the full story.</p>`}</section>`}
 document.addEventListener("click",e=>{const f=e.target.closest("[data-nff]");if(f){NF_F=f.dataset.nff;const sec=$(".nf");if(sec)sec.outerHTML=nfHeadlinesHTML();return}});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-nfdel]");if(!b||!ADS.admin)return;const id=b.dataset.nfdel;if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Tap again to remove";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="Remove"}},3000);return}
   (ADS.mode==="live"?ADS.db.doc("newsfeed/"+id).delete():Promise.resolve(store.set("newsfeed",(store.get("newsfeed",[])||[]).filter(x=>x.id!==id)))).then(()=>{NF=NF.filter(x=>x.id!==id);nfSync();toast("Removed from the feed");route._keep=true;route()},x=>toast("Didn't remove. "+((x&&x.message)||"")))});
@@ -8974,10 +9087,11 @@ let WXT=null,WXT_AT=0,WXT_BUSY=false,WXT_MSGS=[];
 function wxtEmoji(f,day){f=String(f||"").toLowerCase();return /thunder|t-storm/.test(f)?"\u26C8\uFE0F":/blizzard|snow|flurr/.test(f)?"\u2744\uFE0F":/sleet|freezing|ice/.test(f)?"\uD83E\uDDCA":/rain|shower|drizzle/.test(f)?"\uD83C\uDF27\uFE0F":/fog|haze|smoke/.test(f)?"\uD83C\uDF2B\uFE0F":/wind|breezy|blustery/.test(f)?"\uD83D\uDCA8":/mostly cloudy|overcast|^cloudy/.test(f)?"\u2601\uFE0F":/partly|mostly sunny|mostly clear/.test(f)?(day?"\u26C5":"\u2601\uFE0F"):/sunny|clear/.test(f)?(day?"\u2600\uFE0F":"\uD83C\uDF19"):"\uD83C\uDF21\uFE0F"}
 function wxtDemo(){const w=WX[wxMode],off=[0,1,-3,-1,-5,-4,-2,3,-8,-11],n=["Ogden","Layton","Logan","Brigham City","Huntsville","Morgan","Tremonton","Salt Lake City","Park City","Snowbasin"];
   return {demo:true,at:Date.now()/1000,towns:n.map((x,i)=>({n:x,t:w.t+off[i],f:w.label,w:"",d:true})),alerts:wxMode==="snow"?[{e:"Winter Weather Advisory",a:"Wasatch Mountains",end:Date.now()+8*36e5,sev:"lo"}]:wxMode==="storm"?[{e:"Severe Thunderstorm Watch",a:"Northern Wasatch Front",end:Date.now()+5*36e5,sev:"hi"}]:[]}}
+function wxlTowns(){const T=(WXT&&WXT.towns)||[];return T.length?T.map(t=>`<div class="wx2-mrow"><div><b>${esc(t.n)}</b><small>${esc(t.f)}</small></div><div class="wx2-mstat"><span><b>${t.t}\u00B0</b>now</span>${t.w?`<span><b>${esc(t.w.replace(/ mph$/,""))}</b>mph</span>`:""}</div></div>`).join(""):`<p class="meta">Loading town temperatures\u2026</p>`}
 async function wxtFetch(){if(WXT_BUSY||!window.BN_AUTH)return;WXT_BUSY=true;
   try{const r=await fetch("/api.php?r=wx_ticker&_="+Date.now(),{headers:{"X-BN":"1"},credentials:"same-origin"});const j=await r.json();
     if(j&&Array.isArray(j.towns)){WXT={at:+j.at||0,towns:j.towns.slice(0,12).map(t=>({n:noTags(t.n).slice(0,30),t:numIn(t.t,-80,140,0),f:noTags(t.f).slice(0,60),w:noTags(t.w).slice(0,24),d:!!t.d})),alerts:(Array.isArray(j.alerts)?j.alerts:[]).slice(0,6).map(a=>({e:noTags(a.e).slice(0,60),a:noTags(a.a).slice(0,120),end:numIn(a.end,0,9e15,0),sev:a.sev==="hi"?"hi":"lo"}))};WXT_AT=Date.now()}}catch(e){}
-  WXT_BUSY=false;const el=document.querySelector("[data-wxt]");if(el)el.outerHTML=wxtHTML(true)}
+  WXT_BUSY=false;const el=document.querySelector("[data-wxt]");if(el)el.outerHTML=wxtHTML(true);const tw=$("#wxTowns");if(tw)tw.innerHTML=wxlTowns()}
 function wxtMsgLoad(){const set=d=>{WXT_MSGS=(Array.isArray(d&&d.msgs)?d.msgs:[]).slice(0,10).map(m=>noTags(m).trim().slice(0,160)).filter(Boolean);const el=document.querySelector("[data-wxt]");if(el)el.outerHTML=wxtHTML(true)};
   if(ADS.mode==="live"&&ADS.db)ADS.db.doc("settings/wxticker").onSnapshot(sn=>set(sn.exists?sn.data():{}),()=>{});else set(store.get("wxticker",{}))}
 function wxtHTML(noFetch){
@@ -9356,7 +9470,7 @@ document.addEventListener("input",e=>{if(e.target.id==="galQ"){galQ=e.target.val
 ["dragover","dragleave","drop"].forEach(t=>document.addEventListener(t,e=>{const d=e.target.closest&&e.target.closest("#galDrop");if(!d)return;e.preventDefault();d.classList.toggle("over",t==="dragover");if(t==="drop"&&e.dataTransfer.files.length)galSetFile(e.dataTransfer.files[0])}));
 
 let sfT;document.addEventListener("input",e=>{const el=e.target;if((location.hash||"").slice(1)!=="shop"||!el.dataset||el.dataset.sfin!=="q")return;clearTimeout(sfT);sfT=setTimeout(()=>{SF.q=el.value.trim();shopRender(true)},250)});
-setHdrWx();route();initAds();
+setHdrWx();route();initAds();if(window.BN_AUTH){wxlFetch();setInterval(()=>{if(!document.hidden)wxlFetch()},10*6e4)}
 })();
 </script>
 <script>

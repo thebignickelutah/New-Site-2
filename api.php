@@ -898,6 +898,71 @@ function bn_wx_ticker(): array {
     return $out;
 }
 
+/* ---------- full Ogden weather for the weather page: NWS observation + forecasts + alerts, cached 10 min ---------- */
+function bn_wx_full(): array {
+    $cache = json_decode(bn_secret('wxf_cache'), true) ?: [];
+    if ($cache && time() - (int) ($cache['at'] ?? 0) < 600) return $cache;
+    if ($cache && time() - (int) bn_secret('wxf_lock') < 45) return $cache;
+    bn_secret_set('wxf_lock', (string) time());
+    $grid = json_decode(bn_secret('wxf_grid'), true) ?: [];
+    if (empty($grid['f']) || empty($grid['h'])) {
+        $u = 'https://api.weather.gov/points/41.2230,-111.9738';
+        $p = bn_http_json_many([$u])[$u]['properties'] ?? [];
+        $f = (string) ($p['forecast'] ?? ''); $h = (string) ($p['forecastHourly'] ?? '');
+        if (str_starts_with($f, 'https://api.weather.gov/') && str_starts_with($h, 'https://api.weather.gov/')) { $grid = ['f' => $f, 'h' => $h]; bn_secret_set('wxf_grid', json_encode($grid)); }
+        else return $cache ?: ['at' => 0];
+    }
+    $obsU = ['https://api.weather.gov/stations/KOGD/observations/latest', 'https://api.weather.gov/stations/KHIF/observations/latest'];
+    $alU = 'https://api.weather.gov/alerts/active?point=41.2230,-111.9738';
+    $r = bn_http_json_many(array_merge([$grid['f'], $grid['h'], $alU], $obsU));
+    $num = fn($v) => (is_array($v) && is_numeric($v['value'] ?? null)) ? (float) $v['value'] : null;
+    $obs = null;
+    foreach ($obsU as $i => $u) {
+        $q = $r[$u]['properties'] ?? null;
+        if (!is_array($q)) continue;
+        $tc = $num($q['temperature'] ?? null);
+        $ts = strtotime((string) ($q['timestamp'] ?? '')) ?: 0;
+        if ($tc === null || time() - $ts > 3 * 3600) continue;
+        $c2f = fn($c) => $c === null ? null : (int) round($c * 9 / 5 + 32);
+        $kmh = fn($k) => $k === null ? null : (int) round($k / 1.609344);
+        $feel = $num($q['windChill'] ?? null) ?? $num($q['heatIndex'] ?? null);
+        $pa = $num($q['barometricPressure'] ?? null) ?? $num($q['seaLevelPressure'] ?? null);
+        $vis = $num($q['visibility'] ?? null);
+        $obs = ['t' => $c2f($tc), 'feels' => $c2f($feel ?? $tc), 'dew' => $c2f($num($q['dewpoint'] ?? null)),
+            'hum' => ($h = $num($q['relativeHumidity'] ?? null)) === null ? null : (int) round($h),
+            'deg' => ($d = $num($q['windDirection'] ?? null)) === null ? null : (int) $d, 'spd' => $kmh($num($q['windSpeed'] ?? null)) ?? 0, 'gust' => $kmh($num($q['windGust'] ?? null)),
+            'vis' => $vis === null ? null : round(min(10, $vis / 1609.344), 1), 'pres' => $pa === null ? null : round($pa / 3386.389, 2),
+            'txt' => mb_substr((string) ($q['textDescription'] ?? ''), 0, 60), 'stn' => $i ? 'Hill AFB' : 'Ogden-Hinckley Airport', 'ts' => $ts];
+        break;
+    }
+    $hours = [];
+    foreach (array_slice($r[$grid['h']]['properties']['periods'] ?? [], 0, 24) as $p) {
+        $hours[] = ['ts' => strtotime((string) $p['startTime']), 't' => (int) ($p['temperature'] ?? 0), 'pop' => (int) ($p['probabilityOfPrecipitation']['value'] ?? 0),
+            'f' => mb_substr((string) ($p['shortForecast'] ?? ''), 0, 60), 'd' => !empty($p['isDaytime']),
+            'w' => mb_substr(trim(($p['windDirection'] ?? '') . ' ' . ($p['windSpeed'] ?? '')), 0, 24), 'hum' => (int) ($p['relativeHumidity']['value'] ?? 0)];
+    }
+    $periods = [];
+    foreach (array_slice($r[$grid['f']]['properties']['periods'] ?? [], 0, 14) as $p) {
+        $periods[] = ['n' => mb_substr((string) ($p['name'] ?? ''), 0, 30), 'ts' => strtotime((string) $p['startTime']), 'd' => !empty($p['isDaytime']), 't' => (int) ($p['temperature'] ?? 0),
+            'pop' => (int) ($p['probabilityOfPrecipitation']['value'] ?? 0), 'f' => mb_substr((string) ($p['shortForecast'] ?? ''), 0, 80),
+            'txt' => mb_substr((string) ($p['detailedForecast'] ?? ''), 0, 600), 'w' => mb_substr(trim(($p['windDirection'] ?? '') . ' ' . ($p['windSpeed'] ?? '')), 0, 30)];
+    }
+    $alerts = [];
+    foreach ($r[$alU]['features'] ?? [] as $f) {
+        $q = $f['properties'] ?? [];
+        if (($q['status'] ?? '') !== 'Actual') continue;
+        $ends = strtotime((string) ($q['ends'] ?? $q['expires'] ?? '')) ?: 0;
+        if ($ends && $ends < time()) continue;
+        $alerts[] = ['e' => mb_substr((string) ($q['event'] ?? 'Alert'), 0, 60), 'h' => mb_substr((string) ($q['headline'] ?? ''), 0, 200),
+            'd' => mb_substr(trim(preg_replace('/\s+/', ' ', (string) ($q['description'] ?? ''))), 0, 500), 'end' => $ends * 1000,
+            'sev' => in_array($q['severity'] ?? '', ['Extreme', 'Severe'], true) ? 'hi' : 'lo'];
+    }
+    if (!$obs && !$hours) return $cache ?: ['at' => 0];
+    $out = ['at' => time(), 'obs' => $obs ?? ($cache['obs'] ?? null), 'hours' => $hours ?: ($cache['hours'] ?? []), 'periods' => $periods ?: ($cache['periods'] ?? []), 'alerts' => $alerts];
+    bn_secret_set('wxf_cache', json_encode($out));
+    return $out;
+}
+
 /* ================= request handler ================= */
 
 set_exception_handler(function (Throwable $e) {
@@ -928,6 +993,9 @@ case 'rewards':
     $me = bn_me();
     if (!$me) bn_fail('unauthenticated', 'Please sign in first.', 401);
     bn_json(bn_rewards_status($me['id']));
+
+case 'wx_full':
+    try { bn_json(bn_wx_full()); } catch (Throwable $e) { error_log('[bn] wxf: ' . $e->getMessage()); bn_json(['at' => 0]); }
 
 case 'wx_ticker':
     try { bn_json(bn_wx_ticker()); } catch (Throwable $e) { error_log('[bn] wx: ' . $e->getMessage()); bn_json(['at' => 0, 'towns' => [], 'alerts' => []]); }
@@ -1060,6 +1128,30 @@ case 'google_login':
     bn_login_finish($uid, ['new' => $new]);
 
 /* Google sign-in settings (admin only). The Client ID is public by design; it goes in the sign-in button. */
+case 'admin_create_user':
+    $me = bn_me();
+    if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
+    if ($method !== 'POST') bn_fail('method', 'Use POST.', 405);
+    bn_throttle('newmem:' . $me['id'], 40, 3600);
+    $b = bn_body();
+    $name = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($b['name'] ?? ''))));
+    $email = strtolower(trim((string) ($b['email'] ?? '')));
+    if (mb_strlen($name) < 2 || mb_strlen($name) > 60) bn_fail('invalid', 'Enter their name (2 to 60 letters).');
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 200) bn_fail('invalid', 'Enter a valid email address.');
+    $st = bn_db()->prepare('SELECT 1 FROM bn_users WHERE email = ?');
+    $st->execute([$email]);
+    if ($st->fetchColumn()) bn_fail('exists', 'There is already an account with that email.', 409);
+    // nobody knows this password: the member picks their own from the welcome link
+    $id = bn_create_account($name, $email, password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT), null);
+    $token = bin2hex(random_bytes(24));
+    bn_db()->prepare('INSERT INTO bn_resets (token_hash, user_id, expires) VALUES (?, ?, ?)')->execute([hash('sha256', $token), $id, bn_now() + 7 * 86400_000]);
+    $cfg = bn_config();
+    $site = rtrim($cfg['BN_SITE_URL'] ?? ('https://' . ($_SERVER['HTTP_HOST'] ?? '')), '/');
+    $link = $site . '/#reset=' . $token;
+    $sent = false;
+    if (!empty($b['send'])) $sent = bn_mail($email, 'Welcome to The Big Nickel', "Hi $name,\n\nAn account has been made for you on The Big Nickel Classifieds. To finish setting it up, open this link and choose your password (it works for 7 days):\n\n$link\n\nAfter that, sign in any time with $email and your new password.\n\nThe Big Nickel Classifieds");
+    bn_json(['ok' => true, 'id' => $id, 'link' => $link, 'sent' => $sent]);
+
 case 'mail_test':
     $me = bn_me();
     if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
