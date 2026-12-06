@@ -1309,7 +1309,21 @@ module.exports = QRCode;
   /* ---------------- who is signed in ---------------- */
   var ME = null, SINCE = 0, SMS = false, PEND = false, GOOGLE = "", OWNER = /^#owner-reset$/.test(location.hash);
   window.addEventListener("hashchange", function () { if (/^#owner-reset$/.test(location.hash)) ownerReset(); });
-  var meReady = call("me").then(function (j) { ME = j.me; SMS = !!j.sms_signup; GOOGLE = j.google || ""; PEND = !!j.pending_2fa; SINCE = j.now || Date.now(); window.BN_ME = ME; return ME; })
+  /* this browser's cached copies of "my" things (listings, saved, messages...) belong to one account:
+     when a different account signs in on the same device, clear them so nobody sees someone else's */
+  function ownerCheck(me) {
+    try {
+      var KEYS = ["mine", "saved", "msgs", "myposts", "myprofile", "bids", "cart", "upgrades", "shoporders", "imports", "ledits", "listingphotos", "rewards", "cocontact", "dmdemo", "galpick", "adorders", "postedits", "bumpfees", "settings"];
+      var prev = localStorage.getItem("bn_owner"), cur = me && me.id ? String(me.id) : "";
+      if (prev === cur) return;
+      localStorage.setItem("bn_owner", cur);
+      if (prev === "" || (prev === null && cur === "")) return; // a guest signing in keeps their cart and saved items
+      var had = KEYS.some(function (k) { return localStorage.getItem("bn_" + k) !== null; });
+      KEYS.forEach(function (k) { localStorage.removeItem("bn_" + k); });
+      if (had && sessionStorage.getItem("bn_wiped") !== cur) { sessionStorage.setItem("bn_wiped", cur); location.reload(); }
+    } catch (e) {}
+  }
+  var meReady = call("me").then(function (j) { ME = j.me; SMS = !!j.sms_signup; GOOGLE = j.google || ""; PEND = !!j.pending_2fa; SINCE = j.now || Date.now(); window.BN_ME = ME; ownerCheck(ME); return ME; })
     .catch(function () { ME = null; window.BN_ME = null; return null; });
   window.BN_READY = meReady;
 
@@ -3122,6 +3136,16 @@ button.bz-ph:hover img{transform:scale(1.04)}
 .acct-head small{color:var(--rail-dim)}
 .acct-menu a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:4px;color:#fff;text-decoration:none;font-weight:500;font-size:14.5px}
 .acct-menu a:hover{background:#1c1d20}
+.apl{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:10px;background:#fafafa;overflow:hidden}
+.apl>div,.apl i{position:absolute;display:block}.apl-top{left:0;right:0;top:0;height:7%;background:#1b1c1f}.apl-hero{left:0;right:0;top:7%;height:16%;background:#d9dadd}
+.apl-main{left:3%;top:28%;width:68%;height:52%;display:grid!important;grid-template-columns:repeat(3,1fr);gap:4%}.apl-main i{position:static;background:#e7e8eb;border-radius:3px}
+.apl-side{left:73%;top:28%;width:24%;height:52%}.apl-side i{left:0;right:0;height:18%;background:#e7e8eb;border-radius:3px}.apl-side i:first-child{top:0}.apl-side i:last-child{top:80%}
+.apl-foot{left:0;right:0;bottom:0;height:8%;background:#1b1c1f}
+.apl-dim{inset:0;background:rgba(0,0,0,.45)}.apl-modal{left:28%;top:10%;width:44%;height:80%;background:#fff;border-radius:6px}.apl-modal i{left:8%;right:8%;top:6%;background:#e2e3e6;border-radius:3px;height:6%}.apl-modal i:nth-child(2){top:42%}.apl-modal i:nth-child(3){top:52%}
+.apl-ad{background:var(--accent,#c0392b);border:2px solid #fff;outline:2px solid var(--accent,#c0392b);border-radius:4px;display:flex!important;align-items:center;justify-content:center;overflow:hidden;color:#fff;font:700 11px/1.15 var(--f-body);text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:aplPulse 2s ease-in-out infinite}
+.apl-ad small{font-weight:500;opacity:.85;font-size:9.5px}.apl-ad img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes aplPulse{50%{outline-offset:3px}}
+.chips.adpg{display:flex;flex-wrap:wrap;gap:6px}.chips.adpg .chip{cursor:pointer}
 .calc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px}
 .calc-in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;align-content:start}.calc-in .fld{margin:0}.calc-in input,.calc-in select{width:100%}
 .calc-out{background:var(--paper);border-radius:10px;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
@@ -5373,7 +5397,7 @@ function detail(id){
     ${shareRow(l.title+" \u00B7 "+priceTxt(l)+" on The Big Nickel",location.href.split("#")[0]+"#listing--"+l.id)}
     <div style="display:flex;gap:8px;flex-wrap:wrap">${editable(l)?`<button class="btn btn-sm btn-edit" data-edit="${l.id}">${ico("edit","i","width:16px;height:16px")}Edit listing</button>`:""}<button class="btn btn-ghost btn-sm ${SAVED.has(l.id)?"on":""}" data-save="${l.id}">${ico("heart","i","width:16px;height:16px")}${SAVED.has(l.id)?"Saved":"Save"}</button><button class="btn btn-ghost btn-sm" data-report data-rid="${l.id}">${ico("shield","i","width:16px;height:16px")}Report listing</button></div>
     ${socPlug("strip",l.cat)}
-    <div class="detail-ad" data-slot="popup"></div>
+    <div class="detail-ad" data-slot="popup" data-slotpg="${esc(l.cat)}"></div>
   </div></div>`);
   renderSlots();
 }
@@ -6011,12 +6035,12 @@ function startRadar(){
 
 /* ================= ADVERTISING ================= */
 const AD_PRODUCTS={
-  "side-small":{name:"Small side banner",price:60,size:"300 \u00D7 250 px",w:300,h:250,where:"Sidebar on every category page",shape:[30,25]},
-  "side-large":{name:"Large side banner",price:149,size:"300 \u00D7 600 px",w:300,h:600,where:"Tall sidebar spot on every category page",shape:[24,48]},
-  "mid":{name:"Large mid-page ad",price:89,size:"970 \u00D7 250 px",w:970,h:250,where:"Across the middle of the home page, category results and News",shape:[78,20]},
+  "side-small":{name:"Small side banner",price:60,size:"300 \u00D7 250 px",w:300,h:250,where:"Sidebar on the News, Businesses, Social and Gallery pages",shape:[30,25]},
+  "side-large":{name:"Large side banner",price:149,size:"300 \u00D7 600 px",w:300,h:600,where:"Tall sidebar spot on the Businesses page",shape:[24,48]},
+  "mid":{name:"Large mid-page ad",price:89,size:"970 \u00D7 250 px",w:970,h:250,where:"Across the middle of the home page",shape:[78,20]},
   "popup":{name:"Listing pop-up ad",price:199,size:"300 \u00D7 250 px",w:300,h:250,where:"Bottom of every listing's detail pop-up, including auctions",shape:[30,25]},
   "filterbar":{name:"Sidebar ad",price:45,size:"300 \u00D7 150 px",w:300,h:150,where:"Top of the filters on every listings page",shape:[30,15]},
-  "banner":{name:"Medium banner ad",price:75,size:"728 \u00D7 90 px",w:728,h:90,where:"Middle of every listings page and the bottom of the Weather page",shape:[58,9]},
+  "banner":{name:"Medium banner ad",price:75,size:"728 \u00D7 90 px",w:728,h:90,where:"Middle of every listings page",shape:[58,9]},
   "footer":{name:"Small footer ad",price:65,size:"468 \u00D7 60 px",w:468,h:60,where:"Footer band on every page",shape:[62,8]},
   "fullpage":{name:"Large full-page ad",price:null,size:"1920 \u00D7 1080 px or custom",w:1920,h:1080,where:"Full-screen takeover, priced by design and run",shape:[70,46]}
 };
@@ -6031,7 +6055,7 @@ async function initAds(){
   ADS.mode="live";ADS.admin=user?await user.canEdit():false;ftrAdminSync();
   if(ADS.admin)db.collection("users").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data());UDB=o;if(!$(".u-detail"))refreshUsers()},()=>{});
   db.collection("businesses").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data());BIZDB=o;const v=(location.hash||"").slice(1);if(!bizEdit&&(v==="businesses"||v.startsWith("biz--")||v==="home"||v===""))route()},()=>{});
-  db.collection("adslive").onSnapshot(sn=>{ADS.live=sn.docs.map(d=>{const x=d.data()||{};return {id:cleanId(d.id),product:AD_PRODUCTS[x.product]?x.product:"",artUrl:safeUrl(x.artUrl),link:safeHttps(x.link),business:noTags(x.business).slice(0,80)}});renderSlots()},()=>{});
+  db.collection("adslive").onSnapshot(sn=>{ADS.live=sn.docs.map(d=>{const x=d.data()||{};return {id:cleanId(d.id),product:AD_PRODUCTS[x.product]?x.product:"",pages:Array.isArray(x.pages)?x.pages.filter(k=>AD_PAGE_KEYS.has(k)):[],artUrl:safeUrl(x.artUrl),link:safeHttps(x.link),business:noTags(x.business).slice(0,80)}});renderSlots()},()=>{});
   ADS.uid=user?await user.id().catch(()=>null):null;
   ADS.mode="live";ptLoad();wxtMsgLoad();secuLoad();houseLoad();promoLoad();prmLoad();nfLoad();pedLoad();staffLoad();modLoad();fbpGrantsLoad();medLoad();loadUserContent();loadReviews();payLoad();shopOrdersLoad();galLoad();socLoad();fbqLoad();mailLoad();upgLoad();rwSrvLoad();setTimeout(dmInit,400);if(ADS.admin)secLoad();else SEC_READY=true;
   if(ADS.admin)db.collection("adorders").onSnapshot(sn=>{ADS.orders=[];ADS.mail=[];ADS.upgrades=[];sn.docs.forEach(d=>{((d.data()||{}).mail||[]).forEach(m=>ADS.mail.push(cleanMail(m,d.id)));ADS.upgrades.push(...upgFromDoc(d.data()||{},d.id))});if((location.hash||"")==="#admin-orders")upgRefresh();if((location.hash||"")==="#admin-inbox"&&!$(".scrim")){route._keep=true;route()}sn.docs.forEach(d=>((d.data()||{}).orders||[]).forEach(o=>ADS.orders.push(cleanOrder(Object.assign({},o,{owner:d.id})))));ADS.orders.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));adRefreshViews()},()=>{});
@@ -6068,8 +6092,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-harm
 let slotTurn=Math.floor(Math.random()*100);
 const AD_SLIDES=4;
 function paidAdHTML(kind,a){const href=/^https:\/\//i.test(a.link||"")?a.link:"#advertise";return `<a class="ad ad-${kind}" href="${esc(href)}" ${href.startsWith("http")?'target="_blank" rel="noopener sponsored"':""}><img src="${esc(a.artUrl)}" alt="${esc(a.business)} advertisement" loading="lazy" decoding="async"></a>`}
-function slotHTML(kind,n=0){
-  const live=ADS.live.filter(a=>a.product===kind&&a.artUrl);
+function slotHTML(kind,n=0,pg){
+  pg=pg||adPageKey();const live=ADS.live.filter(a=>a.product===kind&&a.artUrl&&adRuns(a,pg));
   const off=live.length?(slotTurn+n)%live.length:0,paid=live.slice(off).concat(live.slice(0,off)).slice(0,AD_SLIDES);
   const slides=paid.map(a=>paidAdHTML(kind,a));if(slides.length<AD_SLIDES)slides.push(houseAdHTML(kind));
   if(slides.length===1)return `<div class="ad-wrap"><span class="ad-lbl">Advertisement</span>${slides[0]}</div>`;
@@ -6080,7 +6104,7 @@ function adSlide(sl,i){const S=[...sl.querySelectorAll(".ad-slide")],D=[...sl.qu
 document.addEventListener("click",e=>{const b=e.target.closest("[data-adgo]");if(!b)return;e.preventDefault();e.stopPropagation();const sl=b.closest("[data-adsl]");if(sl){adSlide(sl,+b.dataset.adgo);sl.dataset.hold=Date.now()}});
 setInterval(()=>{if(document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;document.querySelectorAll("[data-adsl]").forEach(sl=>{if(sl.matches(":hover")||sl.contains(document.activeElement))return;if(sl.dataset.hold&&Date.now()-sl.dataset.hold<12000)return;const r=sl.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight||!r.width)return;adSlide(sl,+sl.dataset.adsl+1)})},6000);
 function renderSlots(){
-  $$("[data-slot]").forEach((el,i)=>el.innerHTML=slotHTML(el.dataset.slot,i));
+  $$("[data-slot]").forEach((el,i)=>el.innerHTML=slotHTML(el.dataset.slot,i,el.dataset.slotpg));
   const f=$("#footerAds");if(f)f.innerHTML=slotHTML("footer",0);
   footAdsSync();
 }
@@ -6090,6 +6114,31 @@ function footAdsSync(){const sec=document.querySelector(".footer-ads");if(sec)se
 window.addEventListener("hashchange",footAdsSync);
 
 let adSel="side-small",adFile=null,adFileInfo=null;
+/* ---------- ad placement: which pages an ad runs on ---------- */
+const AD_PAGES=[["home","Home page"],["classifieds","Classifieds"],["autos","Autos"],["homes","Homes"],["rv","RV"],["powersports","PowerSports"],["horses","Equine"],["auctions","Auctions"],["shop","Shop"],["news","News & blog"],["weather","Weather"],["businesses","Businesses"],["social","Social & groups"],["gallery","Gallery"],["reviews","Reviews"]];
+const AD_PAGE_KEYS=new Set(AD_PAGES.map(p=>p[0]));
+const AD_CATS=["classifieds","autos","homes","rv","powersports","horses","auctions"];
+const AD_WHERE={"side-small":["news","businesses","social","gallery"],"side-large":[],"mid":[],"popup":AD_CATS,"filterbar":[...AD_CATS,"shop"],"banner":AD_CATS,"footer":AD_PAGES.map(p=>p[0]).filter(k=>k!=="weather"),"fullpage":[]};
+const adPageName=k=>(AD_PAGES.find(p=>p[0]===k)||[k,k])[1];
+function adPageKey(){const v=((location.hash||"#home").slice(1).split("--")[0])||"home";return v==="biz"?"businesses":/^(social|group|post|community)/.test(v)?"social":v==="shop"||v==="cart"||v==="order"?"shop":v}
+const adRuns=(a,pg)=>!a.pages||!a.pages.length||a.pages.includes(pg);
+let adPages=[];
+const adPagesTxt=p=>p&&p.length?p.map(adPageName).join(", "):"All pages with this spot";
+/* a sketch of the page with the chosen spot highlighted, filled with the uploaded artwork */
+function adPlaceHTML(){const k=adSel,P=AD_PRODUCTS[k],u=adFileInfo&&adFileInfo.url;
+  const R={"side-small":[73,40,24,22],"side-large":[73,30,24,58],"mid":[3,46,94,16],"popup":[30,64,40,22],"filterbar":[73,30,24,9],"banner":[3,58,68,7],"footer":[22,84,56,7],"fullpage":[6,8,88,84]}[k];
+  const box=`<div class="apl-ad" style="left:${R[0]}%;top:${R[1]}%;width:${R[2]}%;height:${R[3]}%">${u?`<img src="${u}" alt="Your ad">`:`<span>Your ad<br><small>${P.size}</small></span>`}</div>`;
+  const page=k==="popup"?`<div class="apl-dim"></div><div class="apl-modal"><i style="height:30%"></i><i style="width:60%"></i><i style="width:40%"></i></div>`:k==="fullpage"?`<div class="apl-dim"></div>`:"";
+  return `<div class="apl" aria-label="Where your ad appears"><div class="apl-top"></div><div class="apl-hero"></div><div class="apl-main">${Array.from({length:6},()=>"<i></i>").join("")}</div><div class="apl-side"><i></i><i></i></div><div class="apl-foot"></div>${page}${box}</div><p class="meta" style="margin:8px 0 0;text-align:center">${esc(P.where)}</p>`}
+function adPlaceSync(){const el=$("#adPlace");if(el)el.innerHTML=adPlaceHTML()}
+function adPagesHTML(){const opts=AD_WHERE[adSel]||[];if(!opts.length)return "";
+  return `<div class="fld" style="margin-top:12px"><label>Where should it run?</label>
+    <div class="chips adpg"><label class="chip ${adPages.length?"":"on"}"><input type="checkbox" data-adpgall ${adPages.length?"":"checked"} hidden>All ${opts.length} pages</label>${opts.map(k=>`<label class="chip ${adPages.includes(k)?"on":""}"><input type="checkbox" data-adpg="${k}" ${adPages.includes(k)?"checked":""} hidden>${esc(adPageName(k))}</label>`).join("")}</div>
+    <span class="meta" style="display:block;margin-top:6px">Pick the pages your customers visit most, or leave it on all pages. The price is the same either way.</span></div>`}
+document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches("[data-adpg],[data-adpgall]"))return;
+  if(t.matches("[data-adpgall]"))adPages=[];else{const k=t.dataset.adpg;adPages=t.checked?[...new Set([...adPages,k])]:adPages.filter(x=>x!==k);if(adPages.length===(AD_WHERE[adSel]||[]).length)adPages=[]}
+  const w=$("#adPagesWrap");if(w)w.innerHTML=adPagesHTML();const sp=$("#sumPages");if(sp)sp.textContent=adPagesTxt(adPages)});
+
 function vAdvertise(){
   const p=AD_PRODUCTS[adSel],quote=adSel==="fullpage";
   return `<section class="page-head ph-advertise"><div class="wrap"><div><div class="crumbs"><a href="#home">Home</a> / Advertise</div><h1>Advertise with The Big Nickel</h1><p>Put your business in front of buyers across Ogden and the Wasatch Front. Upload your own artwork and go live after a quick review.</p></div></div></section>
@@ -6112,15 +6161,16 @@ function vAdvertise(){
           <div class="fld"><label for="adDesign">Design</label><select id="adDesign"><option>I'll supply finished artwork</option><option>Design it for me</option><option>Help me refine my artwork</option></select></div></div>
           <div class="fld" style="margin-top:12px"><label for="adNotes">Tell us about the ad</label><textarea id="adNotes" rows="4" placeholder="Run dates, message, colors, any special requests"></textarea></div>`
         :`<div class="two" style="margin-top:12px"><div class="fld"><label for="adStart">Start month</label><select id="adStart">${nextMonths().map(m=>`<option>${m}</option>`).join("")}</select></div>
-          <div class="fld"><label for="adMonths">Months</label><select id="adMonths">${[1,2,3,6,12].map(m=>`<option value="${m}">${m} month${m>1?"s":""}${m>=6?" (10% off)":m===3?" (5% off)":""}</option>`).join("")}</select></div></div>`}
+          <div class="fld"><label for="adMonths">Months</label><select id="adMonths">${[1,2,3,6,12].map(m=>`<option value="${m}">${m} month${m>1?"s":""}${m>=6?" (10% off)":m===3?" (5% off)":""}</option>`).join("")}</select></div></div>
+          <div id="adPagesWrap">${adPagesHTML()}</div>`}
         <div class="fld" style="margin-top:12px"><label>Artwork ${quote?"(optional reference)":""}</label>
           <label class="drop" id="adDrop" for="adArt">${ico("upload","i","width:28px;height:28px")}<b>Drop your artwork here or tap to choose</b><span class="meta">PNG, JPG, GIF, WebP or SVG up to 10 MB \u00B7 recommended ${p.size}</span><input id="adArt" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"></label>
           <div class="prev" id="adPrev">${adFile?prevHTML():""}</div></div>
         <p id="adErr" class="meta" style="color:var(--bad);margin:10px 0 0" hidden></p>
         <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn btn-accent" id="adSubmit">${quote?"Request quote":"Submit ad for review"}</button></div>
       </form>
-      <aside class="panel summary" style="margin:0"><h3>Order summary</h3>
-        <div class="row"><span>${p.name}</span><b class="mono">${p.price?"$"+p.price+"/mo":"Quote"}</b></div>
+      <aside class="panel summary" style="margin:0"><h3>Where your ad goes</h3><div id="adPlace">${adPlaceHTML()}</div><h3 style="margin-top:18px">Order summary</h3>
+        <div class="row"><span>${p.name}</span><b class="mono">${p.price?"$"+p.price+"/mo":"Quote"}</b></div>${quote?"":`<div class="row"><span>Runs on</span><span id="sumPages" style="text-align:right;max-width:60%">${esc(adPagesTxt(adPages))}</span></div>`}
         <div class="row"><span>Size</span><span class="mono">${p.size}</span></div>
         ${quote?"":`<div class="row"><span>Months</span><span class="mono" id="sumMonths">1</span></div><div class="row"><span>Discount</span><span class="mono" id="sumDisc">$0</span></div><div class="row total"><span>Total</span><span class="mono" id="sumTotal">$${p.price}</span></div>`}
         <p class="meta" style="margin:10px 0 0">${quote?"We'll reply with a price and mockup within two business days.":(PAY.email?"You'll pay securely through PayPal after you submit. Your ad goes live once payment is received and the artwork is approved.":"You're not charged now. Once your artwork is approved we email an invoice, and the ad goes live on your start date.")}</p>
@@ -6140,7 +6190,7 @@ function setAdFile(f){
   const err=$("#adErr");err.hidden=true;
   if(!f)return;if(!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(f.type)){err.textContent="That file type isn't supported. Upload a PNG, JPG, GIF, WebP or SVG.";err.hidden=false;return}
   if(f.size>10*1024*1024){err.textContent="That file is over 10 MB. Export a smaller version and try again.";err.hidden=false;return}
-  adFile=f;const url=URL.createObjectURL(f);const im=new Image();im.onload=()=>{adFileInfo={url,w:im.naturalWidth,h:im.naturalHeight};$("#adPrev").innerHTML=prevHTML()};im.onerror=()=>{adFileInfo={url};$("#adPrev").innerHTML=prevHTML()};im.src=url;
+  adFile=f;const url=URL.createObjectURL(f);const im=new Image();im.onload=()=>{adFileInfo={url,w:im.naturalWidth,h:im.naturalHeight};$("#adPrev").innerHTML=prevHTML();adPlaceSync()};im.onerror=()=>{adFileInfo={url};$("#adPrev").innerHTML=prevHTML();adPlaceSync()};im.src=url;
 }
 /* speed: resize + recompress photos before they're stored, so headers and galleries load fast */
 const FIT_MAX=1920,FIT_Q=.82;
@@ -6163,7 +6213,7 @@ async function submitAd(){
   if(!quote&&!adFile)return fail("Upload your ad artwork to continue.");
   btn.disabled=true;btn.textContent="Uploading\u2026";
   const p=AD_PRODUCTS[adSel],t=adTotals();
-  const order={product:adSel,productName:p.name,business:biz,email,phone:$("#adPhone").value.trim(),link,
+  const order={product:adSel,pages:quote?[]:adPages.slice(),productName:p.name,business:biz,email,phone:$("#adPhone").value.trim(),link,
     status:quote?"Quote requested":(PAY.email?"Awaiting payment":"Pending review"),createdAt:new Date().toISOString(),
     fileName:adFile?adFile.name:"",fileSize:adFile?adFile.size:0,dims:adFileInfo&&adFileInfo.w?adFileInfo.w+"\u00D7"+adFileInfo.h:"",
     start:quote?"":$("#adStart").value,months:quote?0:t.m,total:quote?0:t.total,
@@ -6206,10 +6256,10 @@ function payBtn(o,big){const u=ppLink(o);if(!u)return "";const sub=PAY.mode==="s
 async function myAdOrders(){if(ADS.mode==="live"){if(!ADS.uid||!ADS.db)return [];try{const d=await ADS.db.doc("adorders/"+ADS.uid).get();return (d.exists&&d.data().orders)||[]}catch(e){return []}}return adLocal.get()}
 async function fillMyOrders(){const el=$("#myAdOrders");if(!el)return;const L=(await myAdOrders()).filter(o=>!/Quote/.test(o.status)||o.status==="Quoted");
   if(!L.length){el.hidden=true;return}el.hidden=false;
-  el.innerHTML=`<h3>Your ad orders</h3><div class="tbl-wrap"><table><thead><tr><th>Ad</th><th>Run</th><th style="text-align:right">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.productName)}</b><div class="meta">${esc(o.business)}</div></td><td class="meta">${o.months?`${o.months} mo from ${esc(o.start)}`:"\u2014"}</td><td class="num">${o.total?money(o.total):"\u2014"}</td><td><span class="pill ${o.status==="Awaiting payment"?"warn":o.status==="Live"?"good":o.status==="Rejected"?"bad":"info"}">${esc(o.status)}</span></td><td><div class="acts">${o.status==="Awaiting payment"?payBtn(o):""}</div></td></tr>`).join("")}</tbody></table></div>`}
+  el.innerHTML=`<h3>Your ad orders</h3><div class="tbl-wrap"><table><thead><tr><th>Ad</th><th>Run</th><th style="text-align:right">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(o=>`<tr><td><b>${esc(o.productName)}</b><div class="meta">${esc(o.business)}${o.pages&&o.pages.length?` \u00B7 ${esc(adPagesTxt(o.pages))}`:""}</div></td><td class="meta">${o.months?`${o.months} mo from ${esc(o.start)}`:"\u2014"}</td><td class="num">${o.total?money(o.total):"\u2014"}</td><td><span class="pill ${o.status==="Awaiting payment"?"warn":o.status==="Live"?"good":o.status==="Rejected"?"bad":"info"}">${esc(o.status)}</span></td><td><div class="acts">${o.status==="Awaiting payment"?payBtn(o):""}</div></td></tr>`).join("")}</tbody></table></div>`}
 async function markPayStarted(id){try{if(ADS.mode==="live"&&ADS.uid){await adEditOrder(ADS.uid,id,x=>Object.assign({},x,{payStarted:new Date().toISOString()}))}else{const L=adLocal.get(),x=L.find(y=>y.id===id);if(x){x.payStarted=new Date().toISOString();adLocal.set(L);ADS.orders=L}}}catch(e){}}
 async function adMarkPaid(id,live){const o=ADS.orders.find(x=>x.id===id);if(!o)return;const patch={paid:true,paidAt:new Date().toISOString(),status:live?"Live":"Pending review"};
-  try{if(ADS.mode==="live"){await adEditOrder(o.owner,id,x=>Object.assign({},x,patch));if(live)await ADS.db.doc("adslive/"+id).set({product:o.product,artUrl:o.artUrl||"",link:o.link||"",business:o.business})}
+  try{if(ADS.mode==="live"){await adEditOrder(o.owner,id,x=>Object.assign({},x,patch));if(live)await ADS.db.doc("adslive/"+id).set({product:o.product,pages:o.pages||[],artUrl:o.artUrl||"",link:o.link||"",business:o.business})}
     else{const L=adLocal.get(),x=L.find(y=>y.id===id);if(x)Object.assign(x,patch);adLocal.set(L);loadLocal()}
     toast(live?"Marked paid. Ad is live.":"Marked paid. Ready for review.")}catch(e){toast("That didn't save. "+((e&&e.message)||""))}}
 function paySettingsPanel(){return `<details class="panel pay-set" ${PAY.email?"":"open"} style="margin:0 0 16px"><summary><b>PayPal payments</b> <span class="pill ${PAY.email?"good":"warn"}" style="margin-left:6px">${PAY.email?"Connected to "+esc(PAY.email):"Not set up"}</span></summary>
@@ -6240,6 +6290,7 @@ function vAdminAds(){
       <div class="file-body"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b>${esc(o.business)}</b><span class="pill ${pill(o.status)}">${esc(o.status)}</span></div>
         <div class="fname">${esc(o.fileName||"\u2014")}</div>
         <div class="meta"><span>${esc(o.productName)}</span>${o.dims?`<span class="mono">${o.dims}</span>`:""}</div>
+        ${o.product!=="fullpage"?`<div class="meta"><span>Runs on: ${esc(adPagesTxt(o.pages))}</span></div>`:""}
         <div class="meta"><span>${o.months?`${o.months} mo from ${esc(o.start)} \u00B7 <b class="mono" style="color:var(--fg)">${money(o.total)}</b>`:esc([o.budget,o.design].filter(Boolean).join(" \u00B7 "))}</span></div>
         <div class="meta" style="user-select:all">${esc(o.email)}${o.phone?" \u00B7 "+esc(o.phone):""}</div>
         ${o.notes?`<div class="meta">\u201C${esc(o.notes)}\u201D</div>`:""}
@@ -6255,7 +6306,7 @@ async function adSetStatus(id,status){
   try{
     if(ADS.mode==="live"){
       await adEditOrder(o.owner,id,x=>Object.assign({},x,{status}));
-      if(status==="Live")await ADS.db.doc("adslive/"+id).set({product:o.product,artUrl:o.artUrl||"",link:o.link||"",business:o.business});
+      if(status==="Live")await ADS.db.doc("adslive/"+id).set({product:o.product,pages:o.pages||[],artUrl:o.artUrl||"",link:o.link||"",business:o.business});
       else await ADS.db.doc("adslive/"+id).delete().catch(()=>{});
     }else{const L=adLocal.get();const x=L.find(y=>y.id===id);if(x)x.status=status;adLocal.set(L);loadLocal()}
     toast({Live:"Ad approved and live on the site",Rejected:"Ad rejected","Pending review":"Ad taken down",Quoted:"Marked as quoted"}[status]||"Updated");
@@ -7696,7 +7747,7 @@ function cleanPlace(p){p=p||{};return {slug:String(p.slug||"").toLowerCase().rep
 function cleanReview(r){r=r||{};const asp={};RV_ASPECTS.forEach(([k])=>{const v=numIn(r.asp&&r.asp[k],0,5,0);if(v)asp[k]=Math.round(v)});const tp=rvTypeById(r.type),qa={};if(tp&&r.qa&&typeof r.qa==="object")tp.q.forEach(([k,,o])=>{const v=r.qa[k];if(typeof v==="string"&&o.includes(v))qa[k]=v});
   return {id:cleanId(r.id),place:String(r.place||"").toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,60),author:noTags(r.author).slice(0,60)||"Member",rating:Math.round(numIn(r.rating,1,5,1)),asp,title:noTags(r.title).slice(0,100),text:noTags(r.text).slice(0,2000),visit:noTags(r.visit).slice(0,10),recommend:!!r.recommend,media:cleanMedia(r.media),ts:numIn(r.ts,0,9e15,Date.now()),updated:numIn(r.updated,0,9e15,0),owner:cleanId(r.owner),hidden:!!r.hidden,staff:!!r.staff,type:tp?tp.id:"",qa}}
 function cleanOrder(o){o=Object.assign({},o||{});o.id=cleanId(o.id);o.owner=cleanId(o.owner);o.link=safeHttps(o.link);o.artUrl=safeUrl(o.artUrl);o.months=numIn(o.months,0,24,0);o.total=numIn(o.total,0,1e6,0);
-  o.product=AD_PRODUCTS[o.product]?o.product:"side-small";o.createdAt=typeof o.createdAt==="string"?o.createdAt:new Date().toISOString();return o}
+  o.product=AD_PRODUCTS[o.product]?o.product:"side-small";o.pages=Array.isArray(o.pages)?o.pages.filter(k=>AD_PAGE_KEYS.has(k)).slice(0,20):[];o.createdAt=typeof o.createdAt==="string"?o.createdAt:new Date().toISOString();return o}
 
 /* ================= SECURITY: two-step verification (authenticator app) ================= */
 const ADMIN_VIEWS=new Set(["admin-ads","admin-users","admin-approvals","admin-media","admin-orders","admin-inbox","admin-posts","admin-share"]);
@@ -7805,7 +7856,7 @@ document.addEventListener("click",e=>{
   const PD=e.target.closest("[data-adpaid],[data-adpaidlive]");if(PD){adMarkPaid(PD.dataset.adpaid||PD.dataset.adpaidlive,!!PD.dataset.adpaidlive);return}
   const A=e.target.closest("[data-adsel],[data-adbuy],[data-adclear],[data-adagain],[data-adfilter],[data-adapprove],[data-adreject],[data-adpause],[data-adquoted],[data-addel],[data-addelyes],[data-addelno]");
   if(A){const d=A.dataset;
-    if(d.adsel){adSel=d.adsel;const y=scrollY;app.innerHTML=vAdvertise();scrollTo(0,y);return}
+    if(d.adsel){adSel=d.adsel;adPages=[];const y=scrollY;app.innerHTML=vAdvertise();scrollTo(0,y);return}
     if(d.adbuy){e.preventDefault();adSel=d.adbuy;if(location.hash==="#advertise")route();else location.hash="#advertise";return}
     if(A.hasAttribute("data-adclear")){adFile=null;adFileInfo=null;$("#adPrev").innerHTML="";$("#adArt").value="";return}
     if(A.hasAttribute("data-adagain")){app.innerHTML=vAdvertise();return}
