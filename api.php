@@ -998,6 +998,391 @@ function bn_wx_full(): array {
 
 /* ================= request handler ================= */
 
+/* ---------------- automatic social sharing (Facebook Page, Instagram, X) ----------------
+   Keys and tokens are typed in by an admin on the Social sharing page and kept in bn_secrets.
+   They are never sent back to the browser. */
+const BN_GRAPH = 'https://graph.facebook.com/v25.0/';
+const BN_AS_TZ = 'America/Denver';
+
+function bn_as_cfg(): array {
+    $c = json_decode(bn_secret('as_cfg'), true) ?: [];
+    $times = array_values(array_unique(array_filter(array_map('strval', (array) ($c['times'] ?? ['09:00', '17:00'])), fn($t) => (bool) preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $t))));
+    sort($times);
+    $p = (array) ($c['plats'] ?? []);
+    return [
+        'on' => !empty($c['on']),
+        'times' => array_slice($times, 0, 8),
+        'per' => max(1, min(10, (int) ($c['per'] ?? 2))),
+        'kinds' => array_values(array_intersect((array) ($c['kinds'] ?? ['listing', 'auction', 'blog']), ['listing', 'auction', 'blog'])),
+        'plats' => ['fb' => !empty($p['fb'] ?? true), 'ig' => !empty($p['ig'] ?? true), 'x' => !empty($p['x'] ?? false)],
+        'xlink' => !empty($c['xlink']),
+        'reshare' => max(0, min(60, (int) ($c['reshare'] ?? 0))),
+        'site' => preg_match('#^https://[a-z0-9.-]+$#i', (string) ($c['site'] ?? '')) ? (string) $c['site'] : '',
+        'start' => (int) ($c['start'] ?? 0),
+    ];
+}
+function bn_as_state(): array {
+    $s = json_decode(bn_secret('as_state'), true) ?: [];
+    return ['shared' => (array) ($s['shared'] ?? []), 'log' => array_slice((array) ($s['log'] ?? []), 0, 60), 'slot' => (string) ($s['slot'] ?? ''), 'fails' => (array) ($s['fails'] ?? [])];
+}
+function bn_as_state_save(array $s): void {
+    // keep the record small: drop entries older than 120 days
+    $cut = bn_now() - 120 * 86400000;
+    foreach ($s['shared'] as $k => $v) if ((int) ($v['at'] ?? 0) < $cut) unset($s['shared'][$k]);
+    $s['log'] = array_slice($s['log'], 0, 60);
+    bn_secret_set('as_state', json_encode($s));
+}
+function bn_as_ready(string $p): bool {
+    if ($p === 'fb') return bn_secret('as_fb_page') !== '' && bn_secret('as_fb_token') !== '';
+    if ($p === 'ig') return bn_secret('as_ig_user') !== '' && bn_secret('as_fb_token') !== '';
+    if ($p === 'x') return bn_secret('as_x_ck') !== '' && bn_secret('as_x_cs') !== '' && bn_secret('as_x_at') !== '' && bn_secret('as_x_as') !== '';
+    return false;
+}
+function bn_as_plats(array $cfg): array {
+    return array_values(array_filter(['fb', 'ig', 'x'], fn($p) => $cfg['plats'][$p] && bn_as_ready($p)));
+}
+function bn_as_site(array $cfg): string {
+    if ($cfg['site']) return $cfg['site'];
+    $h = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    return preg_match('/^[a-z0-9.-]+$/', $h) ? 'https://' . $h : '';
+}
+
+/* approval check that matches the site's own: an approved record for this version, or moderation turned off */
+function bn_as_mod_ok(?object $mod, string $kind, string $owner, object $it): bool {
+    $key = $owner . ':' . (is_numeric($it->id ?? null) ? (string) (0 + $it->id) : (string) ($it->id ?? ''));
+    $m = $mod->$kind->$key ?? null;
+    $ver = (float) ($it->updated ?? 0) ?: (float) ($it->ts ?? 0);
+    if (is_object($m) && $ver <= (float) ($m->v ?? 0)) return ($m->s ?? '') === 'approved';
+    $on = $mod->cfg->$kind ?? true;
+    return !$on;
+}
+function bn_as_money($n): string { $n = (float) $n; return '$' . number_format($n, fmod($n, 1) ? 2 : 0); }
+function bn_as_price(object $l): string {
+    $lt = (string) ($l->ltype ?? '');
+    if ($lt === 'free') return 'Free';
+    if (!empty($l->rent)) return bn_as_money($l->price ?? 0) . '/mo';
+    if ($lt === 'trade') return !empty($l->price) ? 'Trade, about ' . bn_as_money($l->price) : 'Trade';
+    if (empty($l->price)) return trim((string) ($l->note ?? '')) ?: 'Free';
+    return bn_as_money($l->price) . ($lt === 'sell' && !empty($l->obo) ? ' OBO' : '');
+}
+function bn_as_clean(string $s, int $max): string {
+    $s = trim(preg_replace('/[ \t]+/', ' ', strip_tags(html_entity_decode($s, ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
+    return mb_strlen($s) > $max ? rtrim(mb_substr($s, 0, $max - 1)) . "\u{2026}" : $s;
+}
+function bn_as_tag(string $s): string { return preg_replace('/[^A-Za-z0-9]/', '', ucwords(strtolower($s))); }
+
+/* everything that could be shared: approved, live member listings and published blog posts */
+function bn_as_items(array $cfg): array {
+    $mod = bn_get_doc('settings/moderation');
+    $st = bn_db()->prepare('SELECT path, data FROM bn_docs WHERE col = ? AND deleted = 0');
+    $st->execute(['userposts']);
+    $site = bn_as_site($cfg);
+    $out = [];
+    foreach ($st as $row) {
+        $uid = bn_split($row['path'])[1] ?? '';
+        if ($uid === '' || bn_blocked($uid)) continue;
+        $d = json_decode((string) $row['data'], false);
+        if (!is_object($d)) continue;
+        foreach (bn_objs($d->listings ?? []) as $l) {
+            if (($l->status ?? '') !== 'Active' || empty($l->id) || empty($l->title)) continue;
+            if (!bn_as_mod_ok($mod, 'listings', $uid, $l)) continue;
+            $kind = ($l->cat ?? '') === 'auctions' ? 'auction' : 'listing';
+            $photos = array_values(array_filter(array_merge([(string) ($l->photo ?? '')], array_map('strval', (array) ($l->photos ?? []))), fn($u) => $u !== ''));
+            $out[] = ['k' => 'l:' . (0 + $l->id), 'kind' => $kind, 'at' => (int) ($l->created ?? 0), 'title' => bn_as_clean((string) $l->title, 140),
+                'price' => $kind === 'auction' ? 'Bidding starts at ' . bn_as_money($l->start ?? ($l->price ?? 0)) : bn_as_price($l),
+                'town' => bn_as_clean((string) ($l->town ?? ''), 40), 'cond' => bn_as_clean((string) ($l->cond ?? ''), 40),
+                'desc' => bn_as_clean((string) ($l->desc ?? ''), 300), 'cat' => (string) ($l->cat ?? ''),
+                'photo' => $photos[0] ?? '', 'url' => $site . '/#listing--' . (0 + $l->id)];
+        }
+        foreach (bn_objs($d->posts ?? []) as $p) {
+            if (($p->status ?? '') !== 'Published' || empty($p->id) || empty($p->title)) continue;
+            if (!empty($p->biz) || !empty($p->store)) continue; // business web pages aren't news
+            if (!bn_as_mod_ok($mod, 'posts', $uid, $p)) continue;
+            $cover = (string) ($p->cover ?? '');
+            if ($cover === '' && isset($p->coverIdx) && is_array($p->media ?? null)) { $m = $p->media[(int) $p->coverIdx] ?? null; if (is_object($m) && ($m->type ?? '') !== 'video') $cover = (string) ($m->url ?? ''); }
+            $out[] = ['k' => 'b:' . (string) $p->id, 'kind' => 'blog', 'at' => (int) ($p->ts ?? 0), 'title' => bn_as_clean((string) $p->title, 140),
+                'desc' => bn_as_clean((string) ($p->ex ?? ''), 300), 'photo' => $cover, 'url' => $site . '/#news--' . rawurlencode((string) $p->id),
+                'price' => '', 'town' => '', 'cond' => '', 'cat' => 'news'];
+        }
+    }
+    return $out;
+}
+function bn_as_caption(array $it, string $p, bool $xlink): string {
+    $blog = $it['kind'] === 'blog';
+    $town = $it['town'] !== '' ? $it['town'] : 'Ogden';
+    $tags = $blog ? '#BigNickelClassifieds #Utah #News' : '#BigNickelClassifieds #' . bn_as_tag($town) . ' #' . (bn_as_tag($it['cat']) ?: 'Classifieds');
+    if ($p === 'x') {
+        $tail = ($xlink ? "\n\n" . $it['url'] : "\n\nFind it on The Big Nickel (link in bio)") . "\n#BigNickelClassifieds" . ($blog ? '' : ' #' . bn_as_tag($town));
+        $head = $blog ? "\u{1F4F0} " . $it['title'] : ($it['kind'] === 'auction' ? "\u{1F528} AUCTION" : "\u{1F195} Just listed") . ': ' . $it['title'] . "\n\u{1F4B2} " . $it['price'] . ($it['town'] !== '' ? " \u{00B7} \u{1F4CD} " . $it['town'] : '');
+        $room = 280 - (mb_strlen($tail) - ($xlink ? mb_strlen($it['url']) - 23 : 0)) - 2;
+        if (mb_strlen($head) > $room) $head = mb_substr($head, 0, $room - 1) . "\u{2026}";
+        return $head . $tail;
+    }
+    $link = $p === 'ig' ? 'Link in bio: ' : '';
+    if ($blog) return "\u{1F4F0} New on The Big Nickel blog: " . $it['title'] . ($it['desc'] !== '' ? "\n\n" . $it['desc'] : '') . "\n\n" . ($p === 'ig' ? 'Read it free: link in bio' : 'Read it free: ' . $it['url']) . "\n" . $tags;
+    $s = ($it['kind'] === 'auction' ? "\u{1F528} AUCTION" : "\u{1F195} JUST LISTED") . ': ' . $it['title'] . "\n\u{1F4B2} " . $it['price'];
+    if ($it['town'] !== '') $s .= "\n\u{1F4CD} " . $it['town'];
+    if ($it['cond'] !== '' && $it['cond'] !== 'Not specified') $s .= "\n\u{2705} Condition: " . $it['cond'];
+    if ($it['desc'] !== '') $s .= "\n\n" . $it['desc'];
+    $s .= "\n\n\u{1F449} " . ($p === 'ig' ? $link . 'see all the photos and message the seller on The Big Nickel' : 'See all the photos and message the seller: ' . $it['url']);
+    return $s . "\n" . $tags . ($p === 'ig' ? ' #UtahClassifieds #ForSale' : '');
+}
+
+/* outside web requests */
+function bn_as_http(string $method, string $url, array $o = []): array {
+    $ch = curl_init($url);
+    $h = $o['headers'] ?? [];
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => (int) ($o['timeout'] ?? 30), CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_CUSTOMREQUEST => $method, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false, CURLOPT_USERAGENT => 'TheBigNickel/1.0']);
+    if (isset($o['json'])) { curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($o['json'])); $h[] = 'Content-Type: application/json'; }
+    elseif (isset($o['form'])) curl_setopt($ch, CURLOPT_POSTFIELDS, http_build_query($o['form']));
+    if ($h) curl_setopt($ch, CURLOPT_HTTPHEADER, $h);
+    $body = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($body === false) throw new RuntimeException('Could not reach ' . parse_url($url, PHP_URL_HOST) . ($err ? ' (' . $err . ')' : ''));
+    $j = json_decode((string) $body, true);
+    return [$code, is_array($j) ? $j : []];
+}
+function bn_as_err(array $j, int $code): string {
+    $m = $j['error']['message'] ?? $j['detail'] ?? $j['title'] ?? ($j['errors'][0]['message'] ?? '') ?? '';
+    return trim('HTTP ' . $code . ' ' . mb_substr((string) $m, 0, 220));
+}
+function bn_as_graph(string $method, string $path, array $params): array {
+    $params['access_token'] = $params['access_token'] ?? bn_secret('as_fb_token');
+    if ($method === 'GET') return bn_as_http('GET', BN_GRAPH . $path . '?' . http_build_query($params));
+    return bn_as_http('POST', BN_GRAPH . $path, ['form' => $params]);
+}
+
+/* OAuth 1.0a for X (JSON bodies are not part of the signature) */
+function bn_as_x_auth(string $method, string $url, array $query = []): string {
+    $o = ['oauth_consumer_key' => bn_secret('as_x_ck'), 'oauth_nonce' => bin2hex(random_bytes(16)), 'oauth_signature_method' => 'HMAC-SHA1',
+        'oauth_timestamp' => (string) time(), 'oauth_token' => bn_secret('as_x_at'), 'oauth_version' => '1.0'];
+    $all = array_merge($o, $query);
+    ksort($all);
+    $pairs = [];
+    foreach ($all as $k => $v) $pairs[] = rawurlencode($k) . '=' . rawurlencode((string) $v);
+    $base = strtoupper($method) . '&' . rawurlencode($url) . '&' . rawurlencode(implode('&', $pairs));
+    $key = rawurlencode(bn_secret('as_x_cs')) . '&' . rawurlencode(bn_secret('as_x_as'));
+    $o['oauth_signature'] = base64_encode(hash_hmac('sha1', $base, $key, true));
+    $h = [];
+    foreach ($o as $k => $v) $h[] = rawurlencode($k) . '="' . rawurlencode($v) . '"';
+    return 'Authorization: OAuth ' . implode(', ', $h);
+}
+function bn_as_x(string $method, string $path, ?array $json = null): array {
+    $url = 'https://api.x.com/2/' . $path;
+    $o = ['headers' => [bn_as_x_auth($method, $url)], 'timeout' => 40];
+    if ($json !== null) $o['json'] = $json;
+    return bn_as_http($method, $url, $o);
+}
+
+/* a public JPEG copy of the photo (Instagram only takes JPEG; X up to 5 MB) */
+function bn_as_public_host(string $url): bool {
+    $h = parse_url($url, PHP_URL_HOST);
+    if (!$h || !preg_match('/^[a-z0-9.-]+$/i', $h)) return false;
+    $ips = @gethostbynamel($h) ?: [];
+    if (!$ips) return false;
+    foreach ($ips as $ip) if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+    return true;
+}
+function bn_as_image(string $src, array $cfg): ?array {
+    if ($src === '' || !function_exists('imagecreatefromstring')) return null;
+    $bytes = null;
+    if (preg_match('#^/u/([A-Za-z0-9/_.-]+)$#', $src, $m) && !str_contains($m[1], '..')) {
+        $f = BN_UPLOADS . '/' . $m[1];
+        if (is_file($f) && filesize($f) < 30000000) $bytes = file_get_contents($f);
+    } elseif (preg_match('#^data:image/(png|jpe?g|gif|webp);base64,(.+)$#i', $src, $m)) {
+        $bytes = base64_decode($m[2], true) ?: null;
+    } elseif (str_starts_with($src, 'https://') && bn_as_public_host($src)) {
+        $ch = curl_init($src);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 20, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false, CURLOPT_USERAGENT => 'TheBigNickel/1.0',
+            CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => fn($c, $dt, $d) => $d > 20000000 ? 1 : 0]);
+        $b = curl_exec($ch);
+        if ($b !== false && (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200) $bytes = $b;
+        curl_close($ch);
+    }
+    if (!$bytes) return null;
+    $im = @imagecreatefromstring($bytes);
+    if (!$im) return null;
+    $w = imagesx($im); $h = imagesy($im);
+    // Instagram wants a shape between 4:5 (tall) and 1.91:1 (wide); crop anything outside that
+    $r = $w / max(1, $h); $cx = 0; $cy = 0; $cw = $w; $chh = $h;
+    if ($r > 1.91) { $cw = (int) round($h * 1.91); $cx = (int) (($w - $cw) / 2); }
+    elseif ($r < 0.8) { $chh = (int) round($w / 0.8); $cy = (int) (($h - $chh) / 2); }
+    $tw = min(1440, $cw); $th = (int) round($chh * $tw / max(1, $cw));
+    $out = imagecreatetruecolor($tw, $th);
+    imagefill($out, 0, 0, imagecolorallocate($out, 255, 255, 255));
+    imagecopyresampled($out, $im, 0, 0, $cx, $cy, $tw, $th, $cw, $chh);
+    $dir = BN_UPLOADS . '/share';
+    if (!is_dir($dir)) @mkdir($dir, 0755, true);
+    $name = substr(hash('sha256', $src), 0, 24) . '.jpg';
+    $q = 86;
+    do { imagejpeg($out, "$dir/$name", $q); clearstatcache(true, "$dir/$name"); $q -= 10; } while (filesize("$dir/$name") > 4800000 && $q > 40);
+    imagedestroy($im); imagedestroy($out);
+    @chmod("$dir/$name", 0644);
+    // old share copies aren't needed once posted
+    foreach (glob($dir . '/*.jpg') ?: [] as $old) if (filemtime($old) < time() - 14 * 86400) @unlink($old);
+    $site = bn_as_site($cfg);
+    return ['path' => "$dir/$name", 'url' => $site ? $site . '/u/share/' . $name : ''];
+}
+
+/* one post on one platform; returns the new post's id or throws with a readable reason */
+function bn_as_post(string $p, array $it, ?array $img, array $cfg): string {
+    $cap = bn_as_caption($it, $p, $cfg['xlink']);
+    if ($p === 'fb') {
+        $page = bn_secret('as_fb_page');
+        [$c, $j] = $img && $img['url'] ? bn_as_graph('POST', $page . '/photos', ['url' => $img['url'], 'caption' => $cap]) : bn_as_graph('POST', $page . '/feed', ['message' => $cap, 'link' => $it['url']]);
+        if ($c !== 200 || empty($j['id'])) throw new RuntimeException(bn_as_err($j, $c));
+        return (string) ($j['post_id'] ?? $j['id']);
+    }
+    if ($p === 'ig') {
+        if (!$img) throw new RuntimeException('No photo, and Instagram needs one.');
+        if (!$img['url']) throw new RuntimeException('The photo has no public web address. Fill in "Links point to" in the schedule.');
+        $ig = bn_secret('as_ig_user');
+        [$c, $j] = bn_as_graph('POST', $ig . '/media', ['image_url' => $img['url'], 'caption' => mb_substr($cap, 0, 2200)]);
+        if ($c !== 200 || empty($j['id'])) throw new RuntimeException(bn_as_err($j, $c));
+        $cid = (string) $j['id'];
+        for ($i = 0; $i < 8; $i++) {
+            [$c2, $s] = bn_as_graph('GET', $cid, ['fields' => 'status_code']);
+            $sc = (string) ($s['status_code'] ?? '');
+            if ($sc === 'FINISHED') break;
+            if ($sc === 'ERROR' || $sc === 'EXPIRED') throw new RuntimeException('Instagram could not process the photo.');
+            sleep(2);
+        }
+        [$c, $j] = bn_as_graph('POST', $ig . '/media_publish', ['creation_id' => $cid]);
+        if ($c !== 200 || empty($j['id'])) throw new RuntimeException(bn_as_err($j, $c));
+        return (string) $j['id'];
+    }
+    if ($p === 'x') {
+        $body = ['text' => $cap];
+        if ($img && is_file($img['path']) && filesize($img['path']) <= 5000000) {
+            [$c, $j] = bn_as_x('POST', 'media/upload', ['media' => base64_encode((string) file_get_contents($img['path'])), 'media_category' => 'tweet_image', 'media_type' => 'image/jpeg']);
+            $mid = (string) ($j['data']['id'] ?? $j['media_id_string'] ?? '');
+            if ($mid !== '') $body['media'] = ['media_ids' => [$mid]];
+        }
+        [$c, $j] = bn_as_x('POST', 'tweets', $body);
+        if (($c !== 200 && $c !== 201) || empty($j['data']['id'])) throw new RuntimeException(bn_as_err($j, $c));
+        return (string) $j['data']['id'];
+    }
+    throw new RuntimeException('Unknown platform.');
+}
+
+/* which time slot (America/Denver) is due and hasn't run yet, if any */
+function bn_as_due(array $cfg, array $state): string {
+    if (!$cfg['on'] || !$cfg['times']) return '';
+    $now = new DateTime('now', new DateTimeZone(BN_AS_TZ));
+    $today = $now->format('Y-m-d');
+    $hm = $now->format('H:i');
+    $due = '';
+    foreach ($cfg['times'] as $t) if ($t <= $hm) $due = $today . ' ' . $t;
+    return $due !== '' && $due > $state['slot'] ? $due : '';
+}
+function bn_as_next(array $cfg): string {
+    if (!$cfg['on'] || !$cfg['times']) return '';
+    $now = new DateTime('now', new DateTimeZone(BN_AS_TZ));
+    $hm = $now->format('H:i');
+    foreach ($cfg['times'] as $t) if ($t > $hm) return 'Today ' . $t;
+    return 'Tomorrow ' . $cfg['times'][0];
+}
+/* which items still need sharing, oldest first; a re-share is offered once after N days */
+function bn_as_pending(array $cfg, array $state, array $plats): array {
+    $now = bn_now();
+    $out = [];
+    foreach (bn_as_items($cfg) as $it) {
+        if (!in_array($it['kind'], $cfg['kinds'], true)) continue;
+        $s = $state['shared'][$it['k']] ?? null;
+        if ($s === null) {
+            if ($it['at'] < $cfg['start'] || $it['at'] < $now - 21 * 86400000) continue;
+            $it['re'] = false; $out[] = $it; continue;
+        }
+        $left = array_filter($plats, fn($p) => empty($s[$p]) && (int) ($state['fails'][$it['k'] . '|' . $p] ?? 0) < 3);
+        if ($left) { $it['re'] = false; $out[] = $it; continue; }
+        if ($cfg['reshare'] > 0 && $it['kind'] !== 'blog' && empty($s['re']) && (int) ($s['at'] ?? 0) < $now - $cfg['reshare'] * 86400000) { $it['re'] = true; $out[] = $it; }
+    }
+    usort($out, fn($a, $b) => ($a['re'] <=> $b['re']) ?: ($a['at'] <=> $b['at']));
+    return $out;
+}
+
+/* run one batch: the due slot (or "share now" from the admin, or one item) */
+function bn_as_run(string $why, ?string $only = null): array {
+    $cfg = bn_as_cfg();
+    $plats = bn_as_plats($cfg);
+    $db = bn_db();
+    // simple lock so two visits can't post the same thing twice
+    $lock = (int) bn_secret('as_lock');
+    if ($lock > time() - 180) return ['ran' => false, 'why' => 'busy'];
+    bn_secret_set('as_lock', (string) time());
+    try {
+        $state = bn_as_state();
+        $due = bn_as_due($cfg, $state);
+        if ($why === 'slot' && $due === '') return ['ran' => false, 'why' => 'not_due'];
+        if (!$plats) { if ($due !== '') { $state['slot'] = $due; bn_as_state_save($state); } return ['ran' => false, 'why' => 'no_accounts']; }
+        @set_time_limit(300);
+        if ($only !== null) {
+            $list = array_values(array_filter(bn_as_items($cfg), fn($i) => $i['k'] === $only));
+            foreach ($list as &$i) $i['re'] = isset($state['shared'][$only]) && !array_filter($plats, fn($p) => empty($state['shared'][$only][$p]));
+            unset($i);
+            if (!$list) return ['ran' => false, 'why' => 'not_found'];
+        } else {
+            $list = array_slice(bn_as_pending($cfg, $state, $plats), 0, $cfg['per']);
+        }
+        if ($why === 'slot') $state['slot'] = $due;
+        $done = 0;
+        foreach ($list as $it) {
+            $k = $it['k'];
+            $img = $it['photo'] !== '' ? bn_as_image($it['photo'], $cfg) : null;
+            $rec = $state['shared'][$k] ?? [];
+            foreach ($plats as $p) {
+                if (!$it['re'] && !empty($rec[$p])) continue;
+                try {
+                    $id = bn_as_post($p, $it, $img, $cfg);
+                    $rec[$p] = bn_now();
+                    unset($state['fails'][$k . '|' . $p]);
+                    array_unshift($state['log'], ['at' => bn_now(), 'k' => $k, 'p' => $p, 'ok' => true, 't' => mb_substr($it['title'], 0, 80), 'id' => mb_substr($id, 0, 60), 're' => $it['re']]);
+                    $done++;
+                } catch (Throwable $e) {
+                    $state['fails'][$k . '|' . $p] = (int) ($state['fails'][$k . '|' . $p] ?? 0) + 1;
+                    array_unshift($state['log'], ['at' => bn_now(), 'k' => $k, 'p' => $p, 'ok' => false, 't' => mb_substr($it['title'], 0, 80), 'err' => mb_substr($e->getMessage(), 0, 240)]);
+                    error_log('[bn] autoshare ' . $p . ' ' . $k . ': ' . $e->getMessage());
+                }
+            }
+            if ($it['re']) $rec['re'] = bn_now();
+            $rec['at'] = $rec['at'] ?? bn_now();
+            $state['shared'][$k] = $rec;
+            // save as we go, so a timeout never causes a double post
+            bn_as_state_save($state);
+        }
+        bn_as_state_save($state);
+        return ['ran' => true, 'items' => count($list), 'posts' => $done];
+    } finally {
+        bn_secret_set('as_lock', '0');
+    }
+}
+function bn_as_status(): array {
+    $cfg = bn_as_cfg();
+    $state = bn_as_state();
+    if (bn_secret('as_cron_key') === '') bn_secret_set('as_cron_key', bin2hex(random_bytes(16)));
+    $site = bn_as_site($cfg);
+    $shared = [];
+    foreach ($state['shared'] as $k => $v) $shared[$k] = array_intersect_key($v, ['fb' => 1, 'ig' => 1, 'x' => 1, 're' => 1]);
+    $plats = bn_as_plats($cfg);
+    return ['cfg' => $cfg, 'site' => $site,
+        'acct' => ['fb' => bn_as_ready('fb') ? bn_secret('as_fb_name') ?: 'Connected' : '', 'ig' => bn_as_ready('ig') ? bn_secret('as_ig_name') ?: 'Connected' : '', 'x' => bn_as_ready('x') ? bn_secret('as_x_name') ?: 'Connected' : ''],
+        'pages' => json_decode(bn_secret('as_fb_pages'), true) ?: [],
+        'cron' => $site ? $site . '/api.php?r=autoshare_cron&key=' . bn_secret('as_cron_key') : '',
+        'next' => bn_as_next($cfg), 'waiting' => $plats ? count(bn_as_pending($cfg, $state, $plats)) : 0,
+        'log' => array_slice($state['log'], 0, 30), 'shared' => $shared, 'gd' => function_exists('imagecreatefromstring')];
+}
+/* after Facebook sign-in: keep the chosen Page's token (Page tokens made from a long-lived token don't expire) */
+function bn_as_pick_page(array $pg): void {
+    bn_secret_set('as_fb_page', (string) $pg['id']);
+    bn_secret_set('as_fb_token', (string) $pg['access_token']);
+    bn_secret_set('as_fb_name', mb_substr((string) ($pg['name'] ?? 'Facebook Page'), 0, 80));
+    $ig = $pg['instagram_business_account'] ?? null;
+    bn_secret_set('as_ig_user', is_array($ig) && !empty($ig['id']) ? (string) $ig['id'] : '');
+    bn_secret_set('as_ig_name', is_array($ig) && !empty($ig['username']) ? '@' . mb_substr((string) $ig['username'], 0, 40) : '');
+}
+
 set_exception_handler(function (Throwable $e) {
     error_log('[bn] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     bn_fail('server_error', 'Something went wrong on our end. Please try again.', 500);
@@ -1362,7 +1747,109 @@ case 'sms_settings':
         bn_secret_set('sms_on', $on ? '1' : '0');
     }
     $s2 = bn_secret('tw_sid');
-    bn_json(['on' => bn_secret('sms_on') === '1', 'sid' => $s2 ? substr($s2, 0, 6) . '…' . substr($s2, -4) : '', 'token_set' => bn_secret('tw_token') !== '', 'verify' => bn_secret('tw_verify') ? '…' . substr(bn_secret('tw_verify'), -4) : '']);
+    bn_json(['on' => bn_secret('sms_on') === '1', 'sid' => $s2 ? substr($s2, 0, 6) . "\u{2026}" . substr($s2, -4) : '', 'token_set' => bn_secret('tw_token') !== '', 'verify' => bn_secret('tw_verify') ? "\u{2026}" . substr(bn_secret('tw_verify'), -4) : '']);
+
+/* ---------------- automatic social sharing ---------------- */
+case 'autoshare_tick':
+    // any page visit nudges the schedule; the work happens after the reply is sent
+    $cfg = bn_as_cfg();
+    $due = bn_as_due($cfg, bn_as_state()) !== '' && (int) bn_secret('as_lock') < time() - 180;
+    if (!$due) bn_json(['ok' => true]);
+    ignore_user_abort(true);
+    header('Content-Type: application/json');
+    echo '{"ok":true}';
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); else { @ob_end_flush(); @flush(); }
+    try { bn_as_run('slot'); } catch (Throwable $e) { error_log('[bn] autoshare tick: ' . $e->getMessage()); }
+    exit;
+
+case 'autoshare_cron':
+    $key = (string) ($_GET['key'] ?? '');
+    $want = bn_secret('as_cron_key');
+    if ($want === '' || !hash_equals($want, $key)) bn_fail('permission_denied', 'Wrong key.', 403);
+    bn_json(bn_as_run('slot'));
+
+case 'autoshare':
+    $me = bn_me();
+    if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
+    if ($method === 'POST') {
+        $b = bn_body();
+        if (isset($b['cfg']) && is_array($b['cfg'])) {
+            $old = bn_as_cfg();
+            $n = $b['cfg'];
+            $site = rtrim(trim((string) ($n['site'] ?? '')), '/');
+            if ($site !== '' && !preg_match('#^https://[a-z0-9.-]+$#i', $site)) bn_fail('invalid', 'The site address should look like https://thebignickel.biz');
+            $save = ['on' => !empty($n['on']), 'times' => (array) ($n['times'] ?? []), 'per' => (int) ($n['per'] ?? 2), 'kinds' => (array) ($n['kinds'] ?? []),
+                'plats' => (array) ($n['plats'] ?? []), 'xlink' => !empty($n['xlink']), 'reshare' => (int) ($n['reshare'] ?? 0), 'site' => $site ?: bn_as_site($old),
+                'start' => $old['start'] ?: bn_now()];
+            if ($save['on'] && !$old['on']) {
+                $save['start'] = bn_now();
+                // don't fire a slot that already passed earlier today the moment it's switched on
+                $st = bn_as_state();
+                $now = new DateTime('now', new DateTimeZone(BN_AS_TZ));
+                $st['slot'] = max($st['slot'], $now->format('Y-m-d H:i'));
+                bn_as_state_save($st);
+            }
+            bn_secret_set('as_cfg', json_encode($save));
+        }
+        if (isset($b['x']) && is_array($b['x'])) {
+            $x = array_map(fn($v) => trim((string) $v), $b['x']);
+            foreach (['ck', 'cs', 'at', 'as'] as $f) if (($x[$f] ?? '') !== '' && !preg_match('/^[A-Za-z0-9\-_.]{10,200}$/', $x[$f])) bn_fail('invalid', 'One of the X keys doesn\'t look right. Copy it again with no spaces.');
+            foreach (['ck', 'cs', 'at', 'as'] as $f) if (($x[$f] ?? '') !== '') bn_secret_set('as_x_' . $f, $x[$f]);
+            if (bn_as_ready('x')) {
+                [$c, $j] = bn_as_x('GET', 'users/me');
+                if ($c !== 200 || empty($j['data']['username'])) bn_fail('x', 'X didn\'t accept those keys (' . bn_as_err($j, $c) . '). Check that the app has Read and Write permission, then make new Access Token keys.');
+                bn_secret_set('as_x_name', '@' . mb_substr((string) $j['data']['username'], 0, 40));
+            }
+        }
+        if (!empty($b['disconnect'])) {
+            $d = (string) $b['disconnect'];
+            if ($d === 'x') foreach (['ck', 'cs', 'at', 'as', 'name'] as $f) bn_secret_set('as_x_' . $f, '');
+            if ($d === 'fb') foreach (['as_fb_page', 'as_fb_token', 'as_fb_name', 'as_ig_user', 'as_ig_name', 'as_fb_pages', 'as_fb_user'] as $f) bn_secret_set($f, '');
+        }
+        if (isset($b['fb']) && is_array($b['fb'])) {
+            $f = array_map(fn($v) => trim((string) $v), $b['fb']);
+            if (($f['page'] ?? '') !== '') {
+                // choosing one of the Pages found earlier
+                $user = bn_secret('as_fb_user');
+                if ($user === '') bn_fail('invalid', 'Connect Facebook again first.');
+                [$c, $j] = bn_as_graph('GET', 'me/accounts', ['fields' => 'id,name,access_token,instagram_business_account{id,username}', 'limit' => 100, 'access_token' => $user]);
+                $pg = array_values(array_filter((array) ($j['data'] ?? []), fn($p) => (string) ($p['id'] ?? '') === $f['page']));
+                if (!$pg) bn_fail('invalid', 'That Page wasn\'t found. Connect Facebook again.');
+                bn_as_pick_page($pg[0]);
+            } else {
+                if (!preg_match('/^\d{5,25}$/', $f['app_id'] ?? '')) bn_fail('invalid', 'The App ID is the number at the top of your Meta app\'s dashboard.');
+                if (!preg_match('/^[0-9a-f]{32}$/i', $f['app_secret'] ?? '')) bn_fail('invalid', 'The App Secret is 32 letters and numbers (App settings > Basic > Show).');
+                if (!preg_match('/^[A-Za-z0-9]{40,600}$/', $f['token'] ?? '')) bn_fail('invalid', 'The access token is a long string from the Graph API Explorer that starts with EA.');
+                bn_throttle('asfb:' . $me['id'], 20, 3600);
+                [$c, $j] = bn_as_http('GET', BN_GRAPH . 'oauth/access_token?' . http_build_query(['grant_type' => 'fb_exchange_token', 'client_id' => $f['app_id'], 'client_secret' => $f['app_secret'], 'fb_exchange_token' => $f['token']]));
+                if ($c !== 200 || empty($j['access_token'])) bn_fail('facebook', 'Facebook didn\'t accept that (' . bn_as_err($j, $c) . '). Make a fresh token in the Graph API Explorer and try again.');
+                $user = (string) $j['access_token'];
+                [$c, $j] = bn_as_graph('GET', 'me/accounts', ['fields' => 'id,name,access_token,instagram_business_account{id,username}', 'limit' => 100, 'access_token' => $user]);
+                $pages = array_values(array_filter((array) ($j['data'] ?? []), fn($p) => !empty($p['id']) && !empty($p['access_token'])));
+                if (!$pages) bn_fail('facebook', 'No Facebook Pages came back. When you make the token, tick pages_show_list and pages_manage_posts, and choose your Page when Facebook asks.');
+                bn_secret_set('as_fb_user', $user);
+                bn_secret_set('as_fb_pages', json_encode(array_map(fn($p) => ['id' => (string) $p['id'], 'name' => mb_substr((string) ($p['name'] ?? ''), 0, 80), 'ig' => (string) ($p['instagram_business_account']['username'] ?? '')], $pages)));
+                $pick = $pages[0];
+                foreach ($pages as $p) if (stripos((string) ($p['name'] ?? ''), 'nickel') !== false) { $pick = $p; break; }
+                bn_as_pick_page($pick);
+            }
+        }
+    }
+    bn_json(bn_as_status());
+
+case 'autoshare_now':
+    if ($method !== 'POST') bn_fail('method', 'Use POST.', 405);
+    $me = bn_me();
+    if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
+    bn_throttle('asnow:' . $me['id'], 30, 3600);
+    $k = (string) (bn_body()['k'] ?? '');
+    if ($k !== '' && !preg_match('/^[lb]:[A-Za-z0-9_-]{1,60}$/', $k)) bn_fail('invalid', 'Unknown item.');
+    $r = bn_as_run('now', $k !== '' ? $k : null);
+    if (!$r['ran'] && ($r['why'] ?? '') === 'busy') bn_fail('busy', 'A share is already running. Try again in a minute.', 409);
+    if (!$r['ran'] && ($r['why'] ?? '') === 'no_accounts') bn_fail('invalid', 'Connect an account and switch it on first.');
+    $s = bn_as_status();
+    $s['result'] = $r;
+    bn_json($s);
 
 /* ---------------- stored data (same shape as the preview's database) ---------------- */
 case 'doc':
