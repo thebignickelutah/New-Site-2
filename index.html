@@ -6931,16 +6931,22 @@ const saveAppr=()=>store.set("apprSettings",APPR);
 const apprLocal={get:()=>store.get("lappr",{}),set:v=>store.set("lappr",v)};
 const isLive=l=>!l.approval||l.approval==="approved";
 let apTab="listings",apSel=new Set(),apReject=null;
+/* copies of the admin's own listings that a shared browser saved under another account */
+function apDupes(){if(ADS.mode!=="live"||!ADS.admin)return [];const own=new Set(MINE.map(m=>m.id));return MEMBERL.filter(l=>l.owner&&l.owner!==ADS.uid&&own.has(l.id))}
+async function apDupesRemove(){const D=apDupes();if(!D.length)return;const by={};D.forEach(l=>(by[l.owner]=by[l.owner]||new Set()).add(l.id));let n=0;
+  try{for(const [own,ids] of Object.entries(by)){const ref=ADS.db.doc("userposts/"+own),cur=await ref.get();if(!cur.exists)continue;const d=cur.data()||{},L=(d.listings||[]).filter(x=>!(x&&ids.has(+x.id)));n+=(d.listings||[]).length-L.length;await ref.update({listings:L})}
+    MEMBERL=MEMBERL.filter(l=>!(l.owner&&by[l.owner]&&by[l.owner].has(l.id)));toast(`Removed ${n} copied listing${n===1?"":"s"}. Your originals are untouched.`);apRefresh()}catch(e){toast("Couldn't remove them. "+((e&&e.message)||""))}}
+document.addEventListener("click",e=>{if(!e.target.closest("[data-apdupes]"))return;e.preventDefault();apDupesRemove()});
 function apPendingListings(){if(ADS.mode==="live")return MEMBERL.filter(l=>l.status!=="Sold"&&modState("listings",l)==="pending").map(l=>Object.assign(l,{submitted:l.updated||l.created||0}));return LISTINGS.concat(MINE).filter(l=>l.approval==="pending")}
 function apPendingUsers(){return typeof allUsers==="function"?allUsers().filter(u=>u.status==="Pending"):[]}
 function apSetListing(l,state,reason){if(l&&l.owner&&ADS.mode==="live"&&l.owner!==ADS.uid){modSet("listings",[l],state,reason).then(lstViewRefresh);return}l.approval=state;if(reason)l.rejectReason=reason;else delete l.rejectReason;
   if(MINE.includes(l))saveMine();else{const A=apprLocal.get();A[l.id]={approval:state,rejectReason:reason||undefined};apprLocal.set(A)}}
-function apRow(l){const u=userByName(l.seller);return `<tr class="${apSel.has(l.id)?"sel":""}"><td><input type="checkbox" data-apsel="${l.id}" ${apSel.has(l.id)?"checked":""} aria-label="Select ${esc(l.title)}"></td>
+function apRow(l){const u=userByName(l.seller),dup=ADS.admin&&l.owner&&l.owner!==ADS.uid&&MINE.some(m=>m.id===l.id);return `<tr class="${apSel.has(l.id)?"sel":""}"><td><input type="checkbox" data-apsel="${l.id}" ${apSel.has(l.id)?"checked":""} aria-label="Select ${esc(l.title)}"></td>
   <td><div class="ap-item"><span class="ap-th">${lthumb(l)}</span><span style="min-width:0"><b>${esc(l.title)}</b><small>${CATS[l.cat].name}${l.ltype?" \u00B7 "+LTYPES[l.ltype].name:""} \u00B7 ${esc(l.town)}</small></span></div></td>
   <td class="num">${l.cat==="auctions"?money(l.start||l.price):priceTxt(l)}</td>
   <td>${esc(l.seller==="You"?"You":l.seller)}${u?`<small class="meta" style="display:block">${u.status}${u.trusted?" \u00B7 Trusted":""} \u00B7 ${u.sales} sales</small>`:""}</td>
   <td class="meta">${l.submitted?agoTxt(l.submitted):"Today"}</td>
-  <td class="ap-flags">${apFlags(l).map(f=>`<span class="pill ${f[1]}">${f[0]}</span>`).join(" ")||`<span class="meta">None</span>`}</td>
+  <td class="ap-flags">${dup?`<span class="pill bad">Copy of your listing</span> `:""}${apFlags(l).map(f=>`<span class="pill ${f[1]}">${f[0]}</span>`).join(" ")||(dup?"":`<span class="meta">None</span>`)}</td>
   <td><div class="acts"><button class="btn btn-ghost btn-sm" data-open="${l.id}">Preview</button><button class="btn btn-accent btn-sm" data-apok="${l.id}">Approve</button><button class="btn btn-ghost btn-sm" data-apno="${l.id}">Reject</button></div></td></tr>`}
 function apFlags(l){const f=[],t=(l.title+" "+(l.desc||"")).toLowerCase(),u=userByName(l.seller);
   if(/gift card|wire|western union|zelle only|crypto|cashier'?s check/.test(t))f.push(["Payment red flag","bad"]);
@@ -6955,7 +6961,7 @@ function vApprovals(){
   const PL=apPendingListings().sort((a,b)=>(a.submitted||0)-(b.submitted||0)),PU=apPendingUsers(),PP=apPendingPosts(),PR=apPendingReviews(),PG=apPendingPhotos();
   const recent=LISTINGS.concat(MINE).filter(l=>l.approval==="rejected");
   let body="";
-  if(apTab==="listings")body=`${apSel.size?`<div class="u-bulk"><b>${apSel.size} selected</b><button class="btn btn-accent btn-sm" data-apbulk="ok">Approve selected</button><button class="btn btn-ghost btn-sm" data-apbulk="no">Reject selected</button><button class="btn btn-ghost btn-sm" data-apbulk="clear">Clear</button></div>`:""}
+  if(apTab==="listings")body=`${(()=>{const D=apDupes();if(!D.length)return "";const who=[...new Set(D.map(l=>l.seller))].join(", ");return `<div class="alert" style="margin-bottom:14px">${ico("shield")}<div><b>${D.length} of these are copies of your own listings.</b><div class="meta">They were saved under ${esc(who)} by mistake when that account signed in on a device you had used. Your originals are fine.</div></div><button class="btn btn-accent btn-sm" type="button" data-apdupes style="margin-left:auto;flex:none">Remove the copies</button></div>`})()}${apSel.size?`<div class="u-bulk"><b>${apSel.size} selected</b><button class="btn btn-accent btn-sm" data-apbulk="ok">Approve selected</button><button class="btn btn-ghost btn-sm" data-apbulk="no">Reject selected</button><button class="btn btn-ghost btn-sm" data-apbulk="clear">Clear</button></div>`:""}
     ${PL.length?`<div class="tbl-wrap"><table class="u-table"><thead><tr><th><input type="checkbox" data-apall ${PL.every(l=>apSel.has(l.id))?"checked":""} aria-label="Select all"></th><th>Listing</th><th style="text-align:right">Price</th><th>Seller</th><th>Submitted</th><th>Flags</th><th></th></tr></thead><tbody>${PL.map(apRow).join("")}</tbody></table></div>`:`<div class="empty">${ico("shield","i","width:26px;height:26px")}<p>All caught up. No listings are waiting for review.</p></div>`}
     ${recent.length?`<h4 style="margin:22px 0 8px">Recently rejected</h4><div class="tbl-wrap"><table><tbody>${recent.map(l=>`<tr><td>${esc(l.title)}</td><td class="meta">${esc(l.rejectReason||"")}</td><td><div class="acts"><button class="btn btn-ghost btn-sm" data-apok="${l.id}">Approve instead</button></div></td></tr>`).join("")}</tbody></table></div>`:""}`;
   if(apTab==="users")body=PU.length?`<div class="ap-users">${PU.map(u=>{const c=trustChecks(u);return `<div class="ap-user"><div class="u-dh" style="padding:0"><span class="avatar" style="background:var(--line);color:var(--fg)">${esc(initials(u.name))}</span><div style="min-width:0;flex:1"><b>${esc(u.name)}</b><div class="meta"><span>${esc(u.email)}</span><span>${esc(u.town)}</span><span>Signed up ${u.joined}</span></div></div></div>

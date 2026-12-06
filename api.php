@@ -447,6 +447,23 @@ function bn_role(string $uid): string {
     return in_array($r, ['Member', 'Writer', 'Business', 'Moderator', 'Admin'], true) ? $r : 'Member';
 }
 function bn_guard_userposts(object $new, ?object $old, string $uid): object {
+    // a member can't take over listings that already belong to someone else (e.g. copies left in a shared browser)
+    if (property_exists($new, 'listings') && is_array($new->listings)) {
+        $mine = [];
+        foreach (bn_objs($old->listings ?? []) as $q) $mine[(string) ($q->id ?? '')] = true;
+        $added = [];
+        foreach ($new->listings as $q) { $id = (string) (is_object($q) ? ($q->id ?? '') : ''); if ($id !== '' && !isset($mine[$id])) $added[$id] = true; }
+        if ($added) {
+            $taken = [];
+            $st = bn_db()->prepare('SELECT path, data FROM bn_docs WHERE col = ? AND deleted = 0 AND path <> ?');
+            $st->execute(['userposts', 'userposts/' . $uid]);
+            foreach ($st as $row) {
+                $d = json_decode((string) $row['data'], false);
+                foreach (bn_objs(is_object($d) ? ($d->listings ?? []) : []) as $q) { $id = (string) ($q->id ?? ''); if (isset($added[$id])) $taken[$id] = true; }
+            }
+            if ($taken) $new->listings = array_values(array_filter($new->listings, fn($q) => !isset($taken[(string) (is_object($q) ? ($q->id ?? '') : '')])));
+        }
+    }
     if (property_exists($new, 'posts') && is_array($new->posts)) {
         $ok = null;
         $was = [];
