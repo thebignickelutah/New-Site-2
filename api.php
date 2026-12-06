@@ -440,11 +440,27 @@ function bn_bizpage_ok(string $uid): bool {
     }
     return false;
 }
+/* the role an admin picked for this member on the Users page (Member, Writer, Business, Moderator, Admin) */
+function bn_role(string $uid): string {
+    $u = bn_get_doc('users/' . $uid);
+    $r = is_object($u) ? (string) ($u->role ?? '') : '';
+    return in_array($r, ['Member', 'Writer', 'Business', 'Moderator', 'Admin'], true) ? $r : 'Member';
+}
 function bn_guard_userposts(object $new, ?object $old, string $uid): object {
     if (property_exists($new, 'posts') && is_array($new->posts)) {
         $ok = null;
         $was = [];
         foreach (bn_objs($old->posts ?? []) as $q) $was[(string) ($q->id ?? '')] = $q;
+        // blog posts (everything except Featured Business websites) are for writers only
+        if (bn_role($uid) !== 'Writer') {
+            $keep = [];
+            foreach ($new->posts as $q) {
+                if (is_object($q) && ($q->bc ?? '') === 'Featured Business') { $keep[] = $q; continue; }
+                $prev = $was[(string) (is_object($q) ? ($q->id ?? '') : '')] ?? null;
+                if ($prev) $keep[] = $prev; // members can't add or change blog posts; existing ones stay as they were
+            }
+            $new->posts = $keep;
+        }
         foreach ($new->posts as $q) {
             if (!is_object($q) || ($q->bc ?? '') !== 'Featured Business' || ($q->status ?? '') !== 'Published') continue;
             $prev = $was[(string) ($q->id ?? '')] ?? null;
@@ -1020,7 +1036,7 @@ case 'health':
 case 'me':
     $me = bn_me();
     bn_session();
-    bn_json(['me' => $me ? ['id' => $me['id'], 'name' => $me['name'], 'email' => $me['email'], 'admin' => $me['is_admin'], 'mfa' => bn_mfa_on($me['id'])] : null,
+    bn_json(['me' => $me ? ['id' => $me['id'], 'name' => $me['name'], 'email' => $me['email'], 'admin' => $me['is_admin'], 'role' => $me['is_admin'] ? 'Admin' : bn_role($me['id']), 'mfa' => bn_mfa_on($me['id'])] : null,
         'pending_2fa' => !$me && !empty($_SESSION['mfa_uid']) && time() - (int) ($_SESSION['mfa_at'] ?? 0) < 600,
         'sms_signup' => bn_sms_ready(), 'google' => bn_google_client() ?: null, 'now' => bn_now()]);
 
