@@ -6166,7 +6166,7 @@ async function initAds(){
   const [db,assets,user]=await Promise.all([claude.use("db"),claude.use("assets"),claude.use("user")]);
   ADS.db=db;ADS.assets=assets?(()=>{const w=Object.create(assets);Object.defineProperty(w,"upload",{value:async(f,...a)=>assets.upload(await fitImg(f),...a),enumerable:true});return w})():assets;ADS.user=user;
   if(!db){ADS.mode="local";ADS.admin=false;ftrAdminSync();loadLocal();return}
-  ADS.mode="live";ADS.admin=user?await user.canEdit():false;ftrAdminSync();
+  ADS.mode="live";ADS.admin=user?await user.canEdit():false;ftrAdminSync();if(ADS.admin)setTimeout(()=>{heroEditTag();if(/^#about/.test(location.hash)){route._keep=true;route()}},0);
   if(ADS.admin)db.collection("users").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data());UDB=o;if(!$(".u-detail"))refreshUsers()},()=>{});
   db.collection("businesses").onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data());BIZDB=o;const v=(location.hash||"").slice(1);if(!bizEdit&&(v==="businesses"||v.startsWith("biz--")||v==="home"||v===""))route()},()=>{});
   db.collection("adslive").onSnapshot(sn=>{ADS.live=sn.docs.map(d=>{const x=d.data()||{};return {id:cleanId(d.id),product:AD_PRODUCTS[x.product]?x.product:"",pages:Array.isArray(x.pages)?x.pages.filter(k=>AD_PAGE_KEYS.has(k)):[],artUrl:safeUrl(x.artUrl),link:safeHttps(x.link),business:noTags(x.business).slice(0,80)}});renderSlots()},()=>{});
