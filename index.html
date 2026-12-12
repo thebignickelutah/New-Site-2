@@ -1968,7 +1968,13 @@ main{min-height:60vh}
 .three{display:grid;grid-template-columns:1.4fr .8fr 1fr;gap:10px}
 .co-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}.co-grid>div>.panel,.co-grid>aside>.panel{margin-bottom:16px}
 .co-sticky{position:sticky;top:84px}.co-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}.co-tot{border-bottom:0;font-size:18px;padding-top:12px}.co-go{width:100%;justify-content:center;margin:12px 0 4px;padding:13px}
-.co-safe{display:flex;gap:8px;align-items:flex-start;margin:10px 0}.co-cards{display:inline-flex;gap:5px;flex-wrap:wrap}.co-cards i{font-style:normal;font:600 10px/1 var(--mono,monospace);letter-spacing:.04em;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--card);color:var(--fg)}
+.co-safe{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
+.trust-sec{border-top:1px solid var(--line);background:var(--paper,#f6f6f4);padding:26px 0 30px;margin-top:10px}.trust-head{display:flex;align-items:center;gap:8px;font-size:15px;margin-bottom:14px;color:#1f6f3f}.trust-head b{color:var(--fg)}
+.trust-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.trust-b{display:flex;gap:12px;align-items:flex-start;background:var(--card,#fff);border:1px solid var(--line);border-radius:12px;padding:14px}
+.trust-ic{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#e7f4ec;color:#1f6f3f}.trust-b b{display:block;font-size:14.5px;margin-bottom:3px}.trust-b small{display:block;color:var(--muted);font-size:12.5px;line-height:1.45}
+.trust-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.trust-pp{font:600 10px/1 var(--mono,monospace);letter-spacing:.04em;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--card);color:var(--fg);text-transform:uppercase}.trust-pp b{font-weight:600}.trust-foot .meta{font-size:12.5px}
+.trust-mini{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;color:#1f6f3f;font-weight:600;padding-top:10px;border-top:1px solid var(--line)}.trust-mini span{margin-right:8px}
+@media (max-width:900px){.trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:520px){.trust-grid{gap:8px}.trust-b{flex-direction:column;gap:8px;padding:12px}.trust-ic{width:32px;height:32px}.trust-b b{font-size:13.5px}.trust-b small{font-size:12px}}.co-cards{display:inline-flex;gap:5px;flex-wrap:wrap}.co-cards i{font-style:normal;font:600 10px/1 var(--mono,monospace);letter-spacing:.04em;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--card);color:var(--fg)}
 .co-seller{padding-bottom:14px}.co-sh{display:flex;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .co-item{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.co-item:last-of-type{border-bottom:0}.co-th{width:84px;height:63px;flex:none;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--line)}.co-th svg,.co-th img{width:100%;height:100%;object-fit:cover;display:block}
 .co-it{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.co-it b{font-weight:500;cursor:pointer}.co-link{background:none;border:0;padding:0;color:var(--fg);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;align-self:flex-start}
@@ -6593,7 +6599,7 @@ function bumpConfirm(id){const m=MINE.find(x=>x.id===+id);if(!m)return;
   <div class="summary" style="position:static"><div class="row"><span>Bump fee</span><b class="mono">$5.00</b></div><div class="row"><span>Times bumped</span><span class="mono">${m.bumps||0}</span></div></div>
   <p class="meta" style="margin:0">Pay by credit or debit card. Your listing moves up as soon as the payment is confirmed. <a href="#bump-info" style="color:var(--fg)">How bumping works</a></p>
   ${pwLeft().bump>0?`<div class="pw-plug on" style="margin:0">${ico("star","i","width:18px;height:18px")}<span><b>Power Seller:</b> you have ${pwLeft().bump} free bumps left this month.</span><button class="btn btn-sm pw-btn" type="button" data-pwbump="${m.id}">Bump free</button></div>`:pwInfo().active?"":`<div class="pw-plug" style="margin:0">${ico("star","i","width:18px;height:18px")}<span><b>Bump a lot?</b> Power Sellers get ${PW_PERKS.bumps} free bumps and a banner week every month, plus 25 featured listings, for $65.</span><a class="btn btn-sm pw-btn" href="#dashboard" data-tab="power" data-close>See Power Seller</a></div>`}
-  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-accent" data-bumpyes="${m.id}">${ico("lock","i","width:15px;height:15px")}Pay $5 to bump</button></div></div>`,true)}
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-accent" data-bumpyes="${m.id}">${ico("lock","i","width:15px;height:15px")}Pay $5 to bump</button></div>${trustMini()}</div>`,true)}
 
 
 /* ---------- Bump info page ---------- */
@@ -8690,7 +8696,7 @@ function upgModal(u){const link=upgLink(u),mon=u.items.length===1&&UPG[u.items[0
   openModal(`<div class="form"><div class="eyebrow">Checkout</div><h2>${plan?"Start "+esc(UPG[u.items[0].kind].name):"Pay for your upgrade"}</h2>
     <div class="summary" style="position:static">${u.items.map(i=>`<div class="row"><span>${esc(UPG[i.kind].name)}${i.title?`<small class="meta" style="display:block">${esc(i.title)}</small>`:""}</span><b class="mono">${money(UPG[i.kind].amount)}${UPG[i.kind].monthly?"/mo":""}</b></div>`).join("")}<div class="row" style="font-size:17px"><span>Total due today</span><b class="mono">${money(u.amount)}</b></div></div>
     ${link?`<a class="btn btn-accent co-go" href="${esc(link)}" target="_blank" rel="noopener" data-upgpay="${esc(u.id)}">${ico("lock","i","width:16px;height:16px")}Pay ${money(u.amount)} by card${mon?" \u00B7 renews monthly":""}</a>${cardMarks}
-      <p class="meta" style="margin:0">You'll enter your card on PayPal's secure page in a new tab. No PayPal account needed.${mon?" Cancel any time from PayPal.":""} When you're done, come back and tap <b>I've paid</b>.</p>
+      <p class="meta" style="margin:0">You'll enter your card on PayPal's secure page in a new tab. No PayPal account needed.${mon?" Cancel any time from PayPal.":""} When you're done, come back and tap <b>I've paid</b>.</p>${trustMini()}
       <div class="acts"><button class="btn btn-ghost" data-close>Pay later</button><button class="btn btn-accent" data-upgpaid="${esc(u.id)}">I've paid</button></div>`
     :`<div class="note">${ico("bell","i","width:18px;height:18px")}<span>${ADS.admin?`Card payments are off. Add the site's PayPal email under PayPal payments on the <a href="#admin-ads" style="color:var(--fg)">Ads</a> page.`:"Card payments are being set up. Your order is saved under Featured & plans, and you can pay as soon as checkout opens."}</span></div><div class="acts"><button class="btn btn-accent" data-close>OK</button></div>`}
     <p class="meta" style="margin:0">Order <span class="mono">${esc(u.id)}</span>. ${u.items.some(i=>i.kind==="bump"||i.kind==="feature")?"Your listing updates as soon as the payment is confirmed.":"Your plan starts as soon as the payment is confirmed."}</p></div>`,true)}
@@ -9442,6 +9448,21 @@ function shipPayLink(o){if(!PAY.email||!o.ship.cost)return "";return ppUrl({cmd:
 const cardMarks=`<span class="co-cards" aria-label="Visa, Mastercard, American Express and Discover accepted"><i>VISA</i><i>MC</i><i>AMEX</i><i>DISC</i></span>`;
 const ordDate=t=>t?new Date(t).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"\u2014";
 const delivTxt=o=>o.delivery==="ship"?"Ship to buyer":o.delivery==="pickup"?"Local pickup":"Work out with seller";
+/* ---------- trust badges on every page where money changes hands. Every line here is true: keep it that way. ---------- */
+function trustBar(mode){const shop=mode==="shop";const B=[
+  ["lock","Secure checkout","Every page loads over an encrypted HTTPS connection."],
+  ["cash","Payments by PayPal","You enter your card on PayPal's own page. We never see or store your card number."],
+  shop?["shield","Your money is held","We hold your payment until the seller hands off or ships your item."]:["mail","Emailed receipt","PayPal emails you a receipt for every payment."],
+  ["pin","Ogden owned","A local business. Real people answer at service@thebignickel.biz."]];
+  return `<section class="trust-sec" aria-label="Safe and secure payments"><div class="wrap wide"><div class="trust-head">${ico("shield","i","width:18px;height:18px")}<b>Shop safe on The Big Nickel</b></div>
+  <div class="trust-grid">${B.map(([i,t,d])=>`<div class="trust-b"><span class="trust-ic">${ico(i,"i","width:20px;height:20px")}</span><div><b>${t}</b><small>${d}</small></div></div>`).join("")}</div>
+  <div class="trust-foot">${cardMarks}<span class="trust-pp">Pay<b>Pal</b></span><span class="meta">Visa, Mastercard, American Express, Discover and PayPal accepted. No PayPal account needed.</span></div></div></section>`}
+function trustMini(){return `<div class="trust-mini">${ico("lock","i","width:14px;height:14px")}<span>Secure checkout</span>${ico("cash","i","width:14px;height:14px")}<span>Paid through PayPal</span>${ico("shield","i","width:14px;height:14px")}<span>We never see your card number</span></div>`}
+function trustMount(){const v=(location.hash||"#home").slice(1).split("--")[0];const want=["cart","checkout","order"].includes(v)?"shop":v==="advertise"||v==="bump-info"||(v==="dashboard"&&(dtab==="plans"||dtab==="power"))?"pay":"";
+  const cur=app.querySelector(":scope>.trust-sec");if(!want){if(cur)cur.remove();return}if(cur&&cur.dataset.mode===want&&cur===app.lastElementChild)return;if(cur)cur.remove();
+  app.insertAdjacentHTML("beforeend",trustBar(want));app.lastElementChild.dataset.mode=want}
+new MutationObserver(()=>{clearTimeout(trustMount._t);trustMount._t=setTimeout(trustMount,30)}).observe(app,{childList:true});
+window.addEventListener("hashchange",()=>setTimeout(trustMount,60));
 function coHead(title,crumb,sub){return `<section class="page-head ph-shop"><div class="wrap wide"><div><div class="crumbs"><a href="#home">Home</a> / <a href="#shop">Shop</a> / ${crumb}</div><h1>${title}</h1>${sub?`<p>${sub}</p>`:""}</div></div></section>`}
 function coSummary(L,btn){const sub=L.reduce((t,l)=>t+l.price,0);return `<aside class="panel co-sum co-sticky"><h3>Order summary</h3>
   <div class="co-row"><span>Items (${L.length})</span><b class="mono">${money(sub)}</b></div>
