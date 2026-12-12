@@ -1383,6 +1383,201 @@ function bn_as_pick_page(array $pg): void {
     bn_secret_set('as_ig_name', is_array($ig) && !empty($ig['username']) ? '@' . mb_substr((string) $ig['username'], 0, 40) : '');
 }
 
+/* ---------- automatic news headlines: reads local news feeds (RSS) and shows each story with its own preview photo, credited and linked back ---------- */
+const BN_NW_FEEDS = [
+    ['name' => 'Standard-Examiner', 'url' => 'https://www.standard.net/feed/', 'local' => false, 'on' => true],
+    ['name' => 'KSL.com', 'url' => 'https://www.ksl.com/rss/news', 'local' => true, 'on' => true],
+    ['name' => 'FOX 13', 'url' => 'https://www.fox13now.com/index.rss', 'local' => true, 'on' => true],
+    ['name' => 'ABC4', 'url' => 'https://www.abc4.com/feed/', 'local' => true, 'on' => true],
+    ['name' => 'Gephardt Daily', 'url' => 'https://gephardtdaily.com/feed/', 'local' => true, 'on' => true],
+];
+// stories from statewide outlets are kept only when they mention one of these places
+const BN_NW_PLACES = 'ogden|weber|davis county|layton|roy|clearfield|kaysville|farmington|bountiful|syracuse|riverdale|north ogden|south ogden|pleasant view|harrisville|west haven|hooper|plain city|marriott-slaterville|washington terrace|uintah|huntsville|eden|liberty|ogden valley|ogden canyon|pineview|snowbasin|powder mountain|nordic valley|ben lomond|brigham city|box elder|perry|willard|morgan|centerville|woods cross|west point|sunset|clinton|south weber|hill air force|hill afb|weber state|dee events center|antelope island|great salt lake|northern utah|wasatch front';
+// stories the site never shows
+const BN_NW_SKIP = 'killed|kills|dies|died|death|dead|deadly|fatal|murder|homicide|manslaughter|shooting|shot|stabb|sexual|rape|assault|abuse|molest|child porn|minor|teen|toddler|infant|suicide|overdose|body found|remains|arrest|charged|sentenced|accused|suspect|lawsuit|trump|biden|democrat|republican|gop|election|ballot|legislat|opinion|op-ed|sponsored|advertis';
+const BN_NW_CATS = [
+    'Outdoor adventure' => 'ski|skiing|skiers|snowboard\\w*|snowmobil\\w*|trails?|hikes?|hiking|hikers?|mountain bik\\w*|hunting|hunters?|fishing|anglers?|camping|campground|off-road|atv|reservoir|state parks?|wildlife|elk|deer|ski resorts?|snowbasin|powder mountain|nordic valley|pineview|ogden canyon|avalanche',
+    'Weather' => 'weather|winter storm|snowstorm|storm|snowfall|forecast|inversion|air quality|wind advisory|avalanche warning',
+    'Restaurants & dining' => 'restaurants?|food|dining|diner|caf\\w*|coffee|bakery|brewery|brewing|tacos?|pizza|burgers?|menu|chef|grill|eatery|food trucks?',
+    'Sports' => 'basketball|football|baseball|softball|soccer|volleyball|wrestling|hockey|wildcats|utah jazz|utes|cougars|tournament|coach|playoffs?|championship',
+    'Events' => 'festival|parade|fair|holiday|christmas|concerts?|farmers market|celebration|fireworks|5k|marathon|santa',
+    'Arts & entertainment' => 'theaters?|theatres?|museum|arts?|artists?|gallery|film|movies?|musicians?|band|symphony|ballet|egyptian theater',
+    'Real estate' => 'housing|home prices|homes|apartments?|rents?|rental|real estate|subdivision|zoning|development plan',
+    'Autos' => 'udot|i-15|i-84|highway|freeway|traffic|roads?|roadwork|cars?|vehicles?|dealerships?|frontrunner|uta',
+    'Business' => 'business\\w*|company|companies|stores?|shops?|opening|opens|closing|closes|jobs|hiring|economy|retail|franchise\\w*|factory|manufactur\\w*',
+];
+
+function bn_nw_cfg(): array {
+    $c = json_decode(bn_secret('nw_cfg'), true);
+    $c = is_array($c) ? $c : [];
+    $feeds = [];
+    foreach (is_array($c['feeds'] ?? null) ? $c['feeds'] : BN_NW_FEEDS as $f) {
+        $u = trim((string) ($f['url'] ?? ''));
+        if (!preg_match('~^https://[^\s/]+~i', $u)) continue;
+        $feeds[] = ['name' => mb_substr(trim((string) ($f['name'] ?? '')) ?: (string) parse_url($u, PHP_URL_HOST), 0, 60), 'url' => mb_substr($u, 0, 400), 'local' => !empty($f['local']), 'on' => !array_key_exists('on', $f) || !empty($f['on'])];
+        if (count($feeds) >= 12) break;
+    }
+    $every = (int) ($c['every'] ?? 3);
+    return ['on' => !array_key_exists('on', $c) || !empty($c['on']), 'every' => in_array($every, [1, 2, 3, 6, 12, 24], true) ? $every : 3, 'feeds' => $feeds, 'keep' => max(3, min(30, (int) ($c['keep'] ?? 14))), 'teaser' => !array_key_exists('teaser', $c) || !empty($c['teaser'])];
+}
+function bn_nw_state(): array { $s = json_decode(bn_secret('nw_state'), true); return is_array($s) ? $s : []; }
+function bn_nw_due(array $cfg, array $st): bool { return $cfg['on'] && (int) ($st['last'] ?? 0) < time() - $cfg['every'] * 3600 && (int) bn_secret('nw_lock') < time() - 300; }
+
+/** Fetch a public https page, following up to 3 https redirects, at most $max bytes. */
+function bn_nw_get(string $url, int $max = 2000000): string {
+    for ($hop = 0; $hop < 4; $hop++) {
+        if (!preg_match('~^https://~i', $url)) throw new RuntimeException('the address must start with https://');
+        if (!bn_as_public_host($url)) throw new RuntimeException('could not find that website');
+        $ch = curl_init($url);
+        $buf = '';
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => false, CURLOPT_HEADER => false, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_FOLLOWLOCATION => false, CURLOPT_ENCODING => '',
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; TheBigNickelNews/1.0; +https://thebignickel.biz)', CURLOPT_HTTPHEADER => ['Accept: application/rss+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.5'],
+            CURLOPT_WRITEFUNCTION => function ($ch, $chunk) use (&$buf, $max) { $buf .= $chunk; return strlen($buf) > $max ? 0 : strlen($chunk); }]);
+        curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        $loc = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        $err = curl_errno($ch);
+        curl_close($ch);
+        if ($code >= 300 && $code < 400 && $loc !== '') { $url = $loc; continue; }
+        if ($err && strlen($buf) <= $max) throw new RuntimeException('could not connect');
+        if ($code !== 200) throw new RuntimeException('the site answered ' . $code);
+        return $buf;
+    }
+    throw new RuntimeException('too many redirects');
+}
+function bn_nw_text(string $s, int $max): string {
+    $s = html_entity_decode(strip_tags(preg_replace('~<(script|style)\b.*?</\1>~is', ' ', $s)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $s = trim(preg_replace('/\s+/u', ' ', $s));
+    $s = preg_replace('/\s*(The post .{0,200} appeared first on .*|Continue reading.*|Read more.*)$/iu', '', $s);
+    if (mb_strlen($s) <= $max) return $s;
+    $cut = mb_substr($s, 0, $max);
+    $dot = max(mb_strrpos($cut, '. ') ?: 0, 0);
+    return $dot > $max * 0.55 ? mb_substr($cut, 0, $dot + 1) : rtrim(preg_replace('/\s+\S*$/u', '', $cut), " ,;:-") . "\u{2026}";
+}
+function bn_nw_https(string $u): string {
+    $u = trim(html_entity_decode($u, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    if (str_starts_with($u, '//')) $u = 'https:' . $u;
+    return preg_match('~^https://[^\s"<>]+$~i', $u) && strlen($u) <= 1000 ? $u : '';
+}
+function bn_nw_og(string $html): string {
+    foreach (['og:image:secure_url', 'og:image', 'twitter:image', 'twitter:image:src'] as $p) {
+        $q = preg_quote($p, '~');
+        if (preg_match('~<meta[^>]+(?:property|name)\s*=\s*["\']' . $q . '["\'][^>]*content\s*=\s*["\']([^"\']+)~i', $html, $m) || preg_match('~<meta[^>]+content\s*=\s*["\']([^"\']+)["\'][^>]*(?:property|name)\s*=\s*["\']' . $q . '["\']~i', $html, $m)) {
+            $u = bn_nw_https($m[1]);
+            if ($u !== '' && !preg_match('~(logo|placeholder|default|blank|icon)[^/]*\.(png|jpe?g|svg|gif|webp)~i', $u)) return $u;
+        }
+    }
+    return '';
+}
+function bn_nw_cat(string $t): string {
+    $t = ' ' . mb_strtolower($t) . ' ';
+    foreach (BN_NW_CATS as $c => $re) if (preg_match('~\\b(' . $re . ')\\b~u', $t)) return $c;
+    return 'Local news';
+}
+/** Items of an RSS 2.0 or Atom feed: title, link, time, teaser and any photo the feed itself carries. */
+function bn_nw_parse(string $xml): array {
+    $prev = libxml_use_internal_errors(true);
+    $x = simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA | LIBXML_NONET | LIBXML_COMPACT);
+    libxml_clear_errors(); libxml_use_internal_errors($prev);
+    if (!$x) throw new RuntimeException('that address is not a news feed');
+    $out = [];
+    $nodes = isset($x->channel->item) ? $x->channel->item : (isset($x->item) ? $x->item : $x->entry);
+    foreach ($nodes as $it) {
+        $link = (string) $it->link;
+        if ($link === '' && isset($it->link)) foreach ($it->link as $l) { $a = $l->attributes(); if ((string) ($a['rel'] ?? 'alternate') === 'alternate') { $link = (string) $a['href']; break; } }
+        $desc = (string) ($it->description ?? '') ?: (string) ($it->summary ?? '');
+        $c = $it->children('http://purl.org/rss/1.0/modules/content/');
+        $full = isset($c->encoded) ? (string) $c->encoded : (string) ($it->content ?? '');
+        $img = '';
+        $m = $it->children('http://search.yahoo.com/mrss/');
+        foreach ([$m->content ?? null, $m->thumbnail ?? null, isset($m->group) ? $m->group->content : null] as $node) {
+            if (!$node) continue;
+            foreach ($node as $n) { $a = $n->attributes(); $ty = (string) ($a['medium'] ?? $a['type'] ?? 'image'); if ($a && isset($a['url']) && (str_contains($ty, 'image') || $ty === '')) { $img = bn_nw_https((string) $a['url']); if ($img) break 2; } }
+        }
+        if ($img === '' && isset($it->enclosure)) { $a = $it->enclosure->attributes(); if (str_starts_with((string) ($a['type'] ?? ''), 'image')) $img = bn_nw_https((string) $a['url']); }
+        if ($img === '' && preg_match('~<img[^>]+src\s*=\s*["\']([^"\']+)~i', $full . $desc, $mm)) $img = bn_nw_https($mm[1]);
+        $dc = $it->children('http://purl.org/dc/elements/1.1/');
+        $when = strtotime((string) ($it->pubDate ?? '') ?: ((string) ($it->published ?? '') ?: ((string) ($it->updated ?? '') ?: (string) ($dc->date ?? ''))));
+        $out[] = ['title' => bn_nw_text((string) $it->title, 160), 'url' => bn_nw_https(trim($link)), 'at' => $when ?: 0, 'sum' => bn_nw_text($desc !== '' ? $desc : $full, 230), 'body' => mb_substr(bn_nw_text($full, 4000), 0, 4000), 'img' => $img];
+        if (count($out) >= 40) break;
+    }
+    return $out;
+}
+function bn_nw_rows(): array {
+    $st = bn_db()->prepare('SELECT path, data FROM bn_docs WHERE col = ? AND deleted = 0');
+    $st->execute(['newsfeed']);
+    $r = [];
+    foreach ($st as $row) { $d = json_decode((string) $row['data'], true); if (is_array($d)) $r[$row['path']] = $d; }
+    return $r;
+}
+function bn_nw_key(string $u): string { return strtolower(preg_replace('~[?#].*$|/+$~', '', preg_replace('~^https?://(www\.)?~i', '', $u))); }
+
+function bn_nw_run(string $why): array {
+    $cfg = bn_nw_cfg();
+    if ((int) bn_secret('nw_lock') > time() - 300) return ['ran' => false, 'why' => 'busy'];
+    bn_secret_set('nw_lock', (string) time());
+    @set_time_limit(240);
+    $st = bn_nw_state();
+    $res = ['ran' => true, 'added' => 0, 'removed' => 0, 'titles' => []];
+    try {
+        $rows = bn_nw_rows();
+        $seenU = $seenT = [];
+        foreach ($rows as $d) { if (!empty($d['url'])) $seenU[bn_nw_key((string) $d['url'])] = 1; if (!empty($d['title'])) $seenT[mb_strtolower((string) $d['title'])] = 1; }
+        $now = time(); $pages = 0; $fresh = [];
+        $feedSt = [];
+        foreach ($cfg['feeds'] as $f) {
+            if (!$f['on']) continue;
+            try {
+                $items = bn_nw_parse(bn_nw_get($f['url']));
+                $kept = 0;
+                foreach ($items as $it) {
+                    if ($it['title'] === '' || $it['url'] === '' || !$it['at'] || $it['at'] > $now + 3600 || $it['at'] < $now - 3 * 86400) continue;
+                    $k = bn_nw_key($it['url']);
+                    if (isset($seenU[$k]) || isset($seenT[mb_strtolower($it['title'])])) continue;
+                    $hay = ' ' . mb_strtolower($it['title'] . ' ' . $it['sum'] . ' ' . $it['body']) . ' ';
+                    if (preg_match('~\b(' . BN_NW_SKIP . ')~u', mb_strtolower($it['title'] . ' ' . $it['sum']))) continue;
+                    if ($f['local'] && !preg_match('~\b(' . BN_NW_PLACES . ')\b~u', $hay)) continue;
+                    $seenU[$k] = 1; $seenT[mb_strtolower($it['title'])] = 1;
+                    $it['source'] = $f['name'];
+                    $fresh[] = $it; $kept++;
+                }
+                $feedSt[$f['url']] = ['ok' => true, 'n' => $kept, 'at' => $now];
+            } catch (Throwable $e) {
+                $feedSt[$f['url']] = ['ok' => false, 'err' => mb_substr($e->getMessage(), 0, 120), 'at' => $now];
+            }
+        }
+        usort($fresh, fn($a, $b) => $b['at'] <=> $a['at']);
+        foreach (array_slice($fresh, 0, 15) as $it) {
+            $img = $it['img'];
+            if ($img === '' && $pages < 10) { $pages++; try { $img = bn_nw_og(bn_nw_get($it['url'], 700000)); } catch (Throwable $e) { $img = ''; } }
+            $doc = ['kind' => 'headline', 'auto' => 'rss', 'title' => $it['title'], 'summary' => $cfg['teaser'] ? $it['sum'] : '', 'source' => $it['source'], 'url' => $it['url'], 'cat' => bn_nw_cat($it['title'] . ' ' . $it['sum']), 'at' => $it['at'] * 1000];
+            if ($img !== '') { $doc['img'] = $img; $doc['imgCredit'] = 'Photo: ' . $it['source']; $doc['imgLink'] = $it['url']; }
+            bn_put_doc('newsfeed/r-' . substr(sha1(bn_nw_key($it['url'])), 0, 14), $doc);
+            $res['added']++; $res['titles'][] = $it['title'];
+        }
+        // tidy up: old automatic headlines go, and at most 80 are kept
+        $auto = [];
+        foreach (bn_nw_rows() as $p => $d) if (($d['auto'] ?? '') === 'rss') $auto[$p] = (int) ($d['at'] ?? 0);
+        arsort($auto);
+        $i = 0; $cut = ($now - $cfg['keep'] * 86400) * 1000;
+        $del = bn_db()->prepare('UPDATE bn_docs SET deleted = 1, data = NULL, updated = ? WHERE path = ?');
+        foreach ($auto as $p => $at) { $i++; if ($at < $cut || $i > 80) { $del->execute([bn_now(), $p]); $res['removed']++; } }
+        $st = ['last' => $now, 'why' => $why, 'added' => $res['added'], 'removed' => $res['removed'], 'feeds' => $feedSt, 'titles' => array_slice($res['titles'], 0, 15)];
+        bn_secret_set('nw_state', json_encode($st, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+    } finally {
+        bn_secret_set('nw_lock', '0');
+    }
+    return $res;
+}
+function bn_nw_status(): array {
+    $cfg = bn_nw_cfg(); $st = bn_nw_state();
+    if (bn_secret('nw_cron_key') === '') bn_secret_set('nw_cron_key', bin2hex(random_bytes(16)));
+    $n = 0; foreach (bn_nw_rows() as $d) if (($d['auto'] ?? '') === 'rss') $n++;
+    $site = bn_as_site(bn_as_cfg());
+    return ['cfg' => $cfg, 'state' => $st, 'count' => $n, 'next' => $cfg['on'] ? max(time(), (int) ($st['last'] ?? 0) + $cfg['every'] * 3600) * 1000 : 0,
+        'cron' => $site ? $site . '/api.php?r=news_cron&key=' . bn_secret('nw_cron_key') : ''];
+}
+
 set_exception_handler(function (Throwable $e) {
     error_log('[bn] ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
     bn_fail('server_error', 'Something went wrong on our end. Please try again.', 500);
@@ -1750,6 +1945,51 @@ case 'sms_settings':
     bn_json(['on' => bn_secret('sms_on') === '1', 'sid' => $s2 ? substr($s2, 0, 6) . "\u{2026}" . substr($s2, -4) : '', 'token_set' => bn_secret('tw_token') !== '', 'verify' => bn_secret('tw_verify') ? "\u{2026}" . substr(bn_secret('tw_verify'), -4) : '']);
 
 /* ---------------- automatic social sharing ---------------- */
+case 'news_tick':
+    // page visits keep the headlines fresh; the work happens after the reply is sent
+    if (!bn_nw_due(bn_nw_cfg(), bn_nw_state())) bn_json(['ok' => true]);
+    ignore_user_abort(true);
+    header('Content-Type: application/json');
+    echo '{"ok":true}';
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); else { @ob_end_flush(); @flush(); }
+    try { bn_nw_run('visit'); } catch (Throwable $e) { error_log('[bn] news tick: ' . $e->getMessage()); }
+    exit;
+
+case 'news_cron':
+    $key = (string) ($_GET['key'] ?? '');
+    $want = bn_secret('nw_cron_key');
+    if ($want === '' || !hash_equals($want, $key)) bn_fail('permission_denied', 'Wrong key.', 403);
+    $cfg = bn_nw_cfg();
+    bn_json(bn_nw_due($cfg, bn_nw_state()) ? bn_nw_run('cron') : ['ran' => false, 'why' => 'not_due']);
+
+case 'news':
+    $me = bn_me();
+    if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
+    if ($method === 'POST') {
+        $b = bn_body();
+        $c = is_array($b['cfg'] ?? null) ? $b['cfg'] : [];
+        $cur = bn_nw_cfg();
+        $feeds = [];
+        foreach (is_array($c['feeds'] ?? null) ? $c['feeds'] : $cur['feeds'] as $f) {
+            if (!is_array($f)) continue;
+            $u = trim((string) ($f['url'] ?? ''));
+            if ($u === '') continue;
+            if (!preg_match('~^https://[a-z0-9.-]+\.[a-z]{2,}(/\S*)?$~i', $u)) bn_fail('invalid_argument', 'Feed addresses must start with https:// (' . mb_substr($u, 0, 60) . ')');
+            $feeds[] = ['name' => mb_substr(trim((string) ($f['name'] ?? '')), 0, 60), 'url' => $u, 'local' => !empty($f['local']), 'on' => !empty($f['on'])];
+        }
+        if (!empty($b['reset'])) $feeds = BN_NW_FEEDS;
+        bn_secret_set('nw_cfg', json_encode(['on' => array_key_exists('on', $c) ? !empty($c['on']) : $cur['on'], 'every' => (int) ($c['every'] ?? $cur['every']), 'keep' => (int) ($c['keep'] ?? $cur['keep']), 'teaser' => array_key_exists('teaser', $c) ? !empty($c['teaser']) : $cur['teaser'], 'feeds' => array_slice($feeds, 0, 12)], JSON_UNESCAPED_SLASHES));
+    }
+    bn_json(bn_nw_status());
+
+case 'news_now':
+    if ($method !== 'POST') bn_fail('method', 'Use POST.', 405);
+    $me = bn_me();
+    if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
+    bn_throttle('nw:' . $me['id'], 6, 600);
+    $r = bn_nw_run('admin');
+    bn_json(bn_nw_status() + ['result' => $r]);
+
 case 'autoshare_tick':
     // any page visit nudges the schedule; the work happens after the reply is sent
     $cfg = bn_as_cfg();
