@@ -785,6 +785,34 @@ function bn_mail(string $to, string $subject, string $body): bool {
 }
 
 /* ---------- Sign in with Google (Google Identity Services ID tokens, checked against Google's public keys) ---------- */
+/* ---------- Cloudflare Turnstile: a free "verify you are human" check that the server double-checks ---------- */
+function bn_ts_on(): bool { return bn_secret('ts_on') === '1' && bn_secret('ts_site') !== '' && bn_secret('ts_secret') !== ''; }
+/** Ask Cloudflare whether a Turnstile token is real. Returns true, false, or null when Cloudflare can't be reached. */
+function bn_ts_verify(string $tok, string $secret = ''): ?bool {
+    if (getenv('BN_TEST_TS') === '1') return $tok === 'TEST-PASS';
+    if ($tok === '' || strlen($tok) > 2048) return false;
+    $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CONNECTTIMEOUT => 6, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_POSTFIELDS => http_build_query(['secret' => $secret ?: bn_secret('ts_secret'), 'response' => $tok, 'remoteip' => bn_ip()])]);
+    $raw = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+    curl_close($ch);
+    if ($raw === false || $code >= 500 || $code === 0) return null;
+    $j = json_decode((string) $raw, true);
+    return is_array($j) && !empty($j['success']);
+}
+/** Stops the request unless the visitor just passed the check (or passed it in the last 2 minutes). */
+function bn_ts_require(array $b): void {
+    if (!bn_ts_on()) return;
+    bn_session();
+    $tok = (string) ($b['ts'] ?? '');
+    if ($tok !== '') {
+        $ok = bn_ts_verify($tok);
+        if ($ok === null) { error_log('[bn] Turnstile could not be reached; letting this request through'); return; }
+        if ($ok) { $_SESSION['ts_at'] = time(); return; }
+    } elseif (time() - (int) ($_SESSION['ts_at'] ?? 0) < 120) return;
+    bn_fail('human', 'Please finish the "Verify you are human" check, then try again.', 400);
+}
 function bn_google_client(): string { return bn_secret('google_on') === '1' ? bn_secret('google_client_id') : ''; }
 function bn_b64url(string $s): string { return (string) base64_decode(strtr($s, '-_', '+/') . str_repeat('=', (4 - strlen($s) % 4) % 4)); }
 /** DER-encodes an RSA public key (modulus n, exponent e) as a PEM that openssl understands. */
@@ -1635,12 +1663,13 @@ case 'me':
     bn_session();
     bn_json(['me' => $me ? ['id' => $me['id'], 'name' => $me['name'], 'email' => $me['email'], 'admin' => $me['is_admin'], 'role' => $me['is_admin'] ? 'Admin' : bn_role($me['id']), 'mfa' => bn_mfa_on($me['id'])] : null,
         'pending_2fa' => !$me && !empty($_SESSION['mfa_uid']) && time() - (int) ($_SESSION['mfa_at'] ?? 0) < 600,
-        'sms_signup' => bn_sms_ready(), 'google' => bn_google_client() ?: null, 'now' => bn_now()]);
+        'sms_signup' => bn_sms_ready(), 'google' => bn_google_client() ?: null, 'turnstile' => bn_ts_on() ? bn_secret('ts_site') : null, 'now' => bn_now()]);
 
 case 'register':
     if ($method !== 'POST') bn_fail('method', 'Use POST.', 405);
     bn_throttle('reg:' . bn_ip(), 8, 3600);
     $b = bn_body();
+    bn_ts_require($b);
     $name = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($b['name'] ?? ''))));
     $email = strtolower(trim((string) ($b['email'] ?? '')));
     $pass = (string) ($b['password'] ?? '');
@@ -1704,6 +1733,7 @@ case 'login':
     $email = strtolower(trim((string) ($b['email'] ?? '')));
     bn_throttle('login:' . bn_ip(), 20, 900);
     bn_throttle('loginmail:' . $email, 8, 900);
+    bn_ts_require($b);
     $st = bn_db()->prepare('SELECT id, pass FROM bn_users WHERE email = ?');
     $st->execute([$email]);
     $u = $st->fetch();
@@ -1774,6 +1804,39 @@ case 'mail_test':
     if (!$ok) bn_fail('mail_failed', 'The server refused to send it. Turn on the SMTP add-on in Cloudways, then try again.', 502);
     bn_json(['ok' => true, 'to' => $me['email'], 'from' => bn_config()['BN_MAIL_FROM'] ?? 'service@thebignickel.biz']);
 
+case 'human':
+    // the site's forms show the Turnstile check; this confirms it with Cloudflare
+    if ($method !== 'POST') bn_fail('method', 'Use POST.', 405);
+    bn_throttle('human:' . bn_ip(), 60, 600);
+    bn_ts_require(bn_body());
+    bn_json(['ok' => true]);
+
+case 'turnstile_settings':
+    $me = bn_me();
+    if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
+    if ($method === 'POST') {
+        $b = bn_body();
+        $site = trim((string) ($b['site'] ?? ''));
+        $sec = trim((string) ($b['secret'] ?? ''));
+        if ($site !== '' && !preg_match('/^[0-9]x[0-9A-Za-z_-]{10,60}$/', $site)) bn_fail('invalid', 'The Site Key starts with 0x and is about 24 letters and numbers. Copy it from Cloudflare.');
+        if ($sec !== '' && !preg_match('/^[0-9]x[0-9A-Za-z_-]{20,80}$/', $sec)) bn_fail('invalid', 'The Secret Key starts with 0x and is about 35 letters and numbers. Copy it from Cloudflare.');
+        $on = !empty($b['on']);
+        $nSec = $sec ?: bn_secret('ts_secret');
+        if ($on && (($site ?: bn_secret('ts_site')) === '' || $nSec === '')) bn_fail('invalid', 'Paste both keys before turning this on.');
+        if ($on && $sec !== '' && getenv('BN_TEST_TS') !== '1') {
+            // a made-up token tells us whether Cloudflare accepts the secret key
+            $ch = curl_init('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+            curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_POSTFIELDS => http_build_query(['secret' => $sec, 'response' => 'test'])]);
+            $j = json_decode((string) curl_exec($ch), true);
+            curl_close($ch);
+            if (is_array($j) && in_array('invalid-input-secret', (array) ($j['error-codes'] ?? []), true)) bn_fail('invalid', 'Cloudflare didn\'t accept that Secret Key. Copy it again from your Turnstile widget.');
+        }
+        if ($site !== '') bn_secret_set('ts_site', $site);
+        if ($sec !== '') bn_secret_set('ts_secret', $sec);
+        bn_secret_set('ts_on', $on ? '1' : '0');
+    }
+    bn_json(['on' => bn_secret('ts_on') === '1', 'site' => bn_secret('ts_site'), 'secret_set' => bn_secret('ts_secret') !== '', 'host' => (string) ($_SERVER['HTTP_HOST'] ?? '')]);
+
 case 'google_settings':
     $me = bn_me();
     if (!$me || !$me['is_admin']) bn_fail('permission_denied', 'Admins only.', 403);
@@ -1810,6 +1873,7 @@ case 'logout':
 case 'forgot':
     if ($method !== 'POST') bn_fail('method', 'Use POST.', 405);
     bn_throttle('forgot:' . bn_ip(), 5, 3600);
+    bn_ts_require(bn_body());
     $email = strtolower(trim((string) (bn_body()['email'] ?? '')));
     $st = bn_db()->prepare('SELECT id, name FROM bn_users WHERE email = ?');
     $st->execute([$email]);

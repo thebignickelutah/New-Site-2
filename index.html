@@ -1307,7 +1307,7 @@ module.exports = QRCode;
   }
 
   /* ---------------- who is signed in ---------------- */
-  var ME = null, SINCE = 0, SMS = false, PEND = false, GOOGLE = "", OWNER = /^#owner-reset$/.test(location.hash);
+  var ME = null, SINCE = 0, SMS = false, PEND = false, GOOGLE = "", TS = "", OWNER = /^#owner-reset$/.test(location.hash);
   window.addEventListener("hashchange", function () { if (/^#owner-reset$/.test(location.hash)) ownerReset(); });
   /* this browser's cached copies of "my" things (listings, saved, messages...) belong to one account:
      when a different account signs in on the same device, clear them so nobody sees someone else's */
@@ -1323,7 +1323,7 @@ module.exports = QRCode;
       if (had && sessionStorage.getItem("bn_wiped") !== cur) { sessionStorage.setItem("bn_wiped", cur); location.reload(); }
     } catch (e) {}
   }
-  var meReady = call("me").then(function (j) { ME = j.me; SMS = !!j.sms_signup; GOOGLE = j.google || ""; PEND = !!j.pending_2fa; SINCE = j.now || Date.now(); window.BN_ME = ME; ownerCheck(ME); return ME; })
+  var meReady = call("me").then(function (j) { ME = j.me; SMS = !!j.sms_signup; GOOGLE = j.google || ""; TS = j.turnstile || ""; window.BN_TS = TS; PEND = !!j.pending_2fa; SINCE = j.now || Date.now(); window.BN_ME = ME; ownerCheck(ME); return ME; })
     .catch(function () { ME = null; window.BN_ME = null; return null; });
   window.BN_READY = meReady;
 
@@ -1497,7 +1497,8 @@ module.exports = QRCode;
     ".bna .badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}.bna .badge.on{background:#eaf7ef;color:#1a6b3c}.bna .badge.off{background:#f1f1ef;color:#5f636b}",
     ".bna .bna-g{display:flex;justify-content:center;min-height:44px;margin:4px 0 0}.bna .bna-g:empty{display:none}",
     ".bna .bna-or{display:flex;align-items:center;gap:10px;margin:14px 0 2px;color:#7a7e86;font-size:13px}.bna .bna-or:before,.bna .bna-or:after{content:'';flex:1;height:1px;background:#e3e4e7}",
-    ".bna .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px}.bna .chk input{width:auto;margin-top:3px}"
+    ".bna .chk{display:flex;gap:8px;align-items:flex-start;margin-top:14px;font-size:14px}.bna .chk input{width:auto;margin-top:3px}",
+    ".bna .bna-ts{margin-top:14px;min-height:65px;display:flex;justify-content:center}"
   ].join("");
   var styled = false;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -1512,19 +1513,19 @@ module.exports = QRCode;
         '<form data-m="signin"><label for="bnaE">Email</label><input id="bnaE" name="email" type="email" autocomplete="email" required>' +
         '<label for="bnaP">Password</label><input id="bnaP" name="password" type="password" autocomplete="current-password" required minlength="8">' +
         '<div class="row"><button type="button" class="lnk" data-go="forgot">Forgot password?</button></div>' +
-        '<div class="bna-msg" hidden></div><button class="go" type="submit">Sign in</button></form>' +
+        (TS ? '<div class="bna-ts" data-bnats></div>' : '') + '<div class="bna-msg" hidden></div><button class="go" type="submit">Sign in</button></form>' +
         '<div class="alt">New here? <button type="button" data-go="join">Create a free account</button></div>',
       join: '<h2>Create your account</h2><p class="sub">' + esc(note || "Free to join. Buy, sell and connect with neighbors.") + '</p>' + (GOOGLE ? '<div class="bna-g" data-g></div><div class="bna-or">or use your email</div>' : '') +
         '<form data-m="join"><label for="bnaN">Your name</label><input id="bnaN" name="name" autocomplete="name" required minlength="2" maxlength="60">' +
         '<label for="bnaE">Email</label><input id="bnaE" name="email" type="email" autocomplete="email" required>' +
         '<label for="bnaP">Password</label><input id="bnaP" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">' +
         (SMS ? '<label for="bnaT2">Mobile number</label><input id="bnaT2" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" required placeholder="801-555-0123"><p class="fine" style="text-align:left;margin-top:6px">We\'ll text you a code to confirm it\'s you. Message and data rates may apply.</p>' : '') +
-        '<div class="bna-msg" hidden></div><button class="go" type="submit">' + (SMS ? "Text me a code" : "Create account") + '</button></form>' +
+        (TS ? '<div class="bna-ts" data-bnats></div>' : '') + '<div class="bna-msg" hidden></div><button class="go" type="submit">' + (SMS ? "Text me a code" : "Create account") + '</button></form>' +
         '<div class="alt">Already a member? <button type="button" data-go="signin">Sign in</button></div>' +
         '<p class="fine">Your email stays private. Other members only see your name.</p>',
       forgot: '<h2>Reset your password</h2><p class="sub">Enter your email and we\'ll send you a link to set a new password.</p>' +
         '<form data-m="forgot"><label for="bnaE">Email</label><input id="bnaE" name="email" type="email" autocomplete="email" required>' +
-        '<div class="bna-msg" hidden></div><button class="go" type="submit">Send reset link</button></form>' +
+        (TS ? '<div class="bna-ts" data-bnats></div>' : '') + '<div class="bna-msg" hidden></div><button class="go" type="submit">Send reset link</button></form>' +
         '<div class="alt"><button type="button" data-go="signin">Back to sign in</button></div>',
       code2fa: '<h2>Two-step sign-in</h2><p class="sub">Open your authenticator app and type the 6-digit code for The Big Nickel.</p>' +
         '<form data-m="code2fa"><label for="bnaC">Code</label><input id="bnaC" class="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="12" placeholder="123456">' +
@@ -1543,6 +1544,7 @@ module.exports = QRCode;
     document.body.appendChild(scrim);
     var first = scrim.querySelector("input:not([type=hidden])"); if (first && !GOOGLE) setTimeout(function () { first.focus(); }, 30);
     var gs = scrim.querySelector("[data-g]"); if (gs) googleButton(gs, mode === "join" ? "signup_with" : "signin_with");
+    var tsEl = scrim.querySelector("[data-bnats]"); if (tsEl) tsRender(tsEl);
     scrim.addEventListener("click", function (e) {
       if (e.target === scrim || e.target.closest("[data-x]")) { close(); return; }
       var g = e.target.closest("[data-go]"); if (g) open(g.getAttribute("data-go"));
@@ -1556,7 +1558,9 @@ module.exports = QRCode;
     scrim.addEventListener("submit", function (e) {
       e.preventDefault();
       var f = e.target, m = f.getAttribute("data-m"), btn = f.querySelector(".go"), box = f.querySelector(".bna-msg");
-      var data = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name) data[el.name] = el.value; });
+      var data = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name && el.name.indexOf("cf-") !== 0) data[el.name] = el.value; });
+      var tsBox = f.querySelector("[data-bnats]");
+      if (tsBox) { data.ts = tsBox.getAttribute("data-token") || ""; if (!data.ts) { box.className = "bna-msg bad"; box.textContent = "Please finish the \"Verify you are human\" check first."; box.hidden = false; return; } }
       var route = { signin: "login", join: "register", forgot: "forgot", reset: "reset", code2fa: "login_2fa", sms: "register_verify" }[m];
       if (!route) return;
       btn.disabled = true; box.hidden = true;
@@ -1567,9 +1571,32 @@ module.exports = QRCode;
         var h = location.hash.indexOf("#reset=") === 0 ? "#home" : location.hash;
         location.replace(location.pathname + location.search + h);
         location.reload();
-      }, function (x) { box.className = "bna-msg bad"; box.textContent = x.message || "That didn't work. Please try again."; box.hidden = false; btn.disabled = false; });
+      }, function (x) { box.className = "bna-msg bad"; box.textContent = x.message || "That didn't work. Please try again."; box.hidden = false; btn.disabled = false; if (tsBox) tsReset(tsBox); });
     });
   }
+  /* ---------------- Cloudflare Turnstile ("Verify you are human"); the server checks every answer ---------------- */
+  var tsLoad = null;
+  function tsLib() {
+    if (window.turnstile) return Promise.resolve();
+    if (!tsLoad) tsLoad = new Promise(function (ok, bad) {
+      var sc = document.createElement("script"); sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true;
+      sc.onload = function () { ok(); }; sc.onerror = function () { tsLoad = null; bad(); }; document.head.appendChild(sc);
+    });
+    return tsLoad;
+  }
+  function tsRender(el, done) {
+    el.removeAttribute("data-token");
+    tsLib().then(function () {
+      if (!el.isConnected || el.getAttribute("data-wid")) return;
+      var id = window.turnstile.render(el, { sitekey: TS, theme: "light", action: el.getAttribute("data-action") || undefined,
+        callback: function (t) { el.setAttribute("data-token", t); if (done) done(t); },
+        "expired-callback": function () { el.removeAttribute("data-token"); },
+        "error-callback": function () { el.removeAttribute("data-token"); } });
+      el.setAttribute("data-wid", id);
+    }, function () { el.innerHTML = '<p class="fine" style="color:#9b1c1c">The robot check didn\'t load. Check your connection and refresh the page.</p>'; });
+  }
+  function tsReset(el) { el.removeAttribute("data-token"); var id = el.getAttribute("data-wid"); if (id && window.turnstile) try { window.turnstile.reset(id); } catch (x) {} }
+  window.BN_TSRENDER = tsRender;
   function close() { var s = document.getElementById("bnAuth"); if (s) s.remove(); }
 
   /* ---------------- Sign in with Google (Google's own button; the server checks the result) ---------------- */
@@ -1689,6 +1716,24 @@ module.exports = QRCode;
       });
     }, function () {});
   }
+  function tsSettings() {
+    if (!ME || !ME.admin) return;
+    call("turnstile_settings").then(function (j) {
+      var b = panel('<h2>Robot check (Cloudflare Turnstile)</h2><p class="sub">Adds a free "Verify you are human" check to sign-up, sign-in, password reset and the site\'s forms. Most people just see a quick checkmark. Your server double-checks every answer with Cloudflare, so bots can\'t skip it.</p>' +
+        '<ol><li>Go to <b>dash.cloudflare.com</b> and make a free account. You don\'t need to move your domain.</li><li>In the left menu open <b>Turnstile</b>, then <b>Add widget</b>.</li><li>Name it <b>The Big Nickel</b>. Under Hostnames add <b>' + esc(j.host || "new.thebignickel.biz") + '</b> and <b>thebignickel.biz</b>.</li><li>Leave Widget mode on <b>Managed</b>, then <b>Create</b>.</li><li>Copy the <b>Site Key</b> and <b>Secret Key</b> into the boxes below.</li></ol>' +
+        '<form data-p="ts"><label for="bnaT1">Site Key</label><input id="bnaT1" name="site" autocomplete="off" spellcheck="false" value="' + esc(j.site) + '" placeholder="0x4AAAA\u2026">' +
+        '<label for="bnaT3">Secret Key</label><input id="bnaT3" name="secret" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + (j.secret_set ? "Saved. Leave empty to keep it" : "0x4AAAA\u2026") + '">' +
+        '<label class="chk"><input type="checkbox" name="on"' + (j.on ? " checked" : "") + '> <span>Turn on the robot check</span></label>' +
+        '<div class="bna-msg" hidden></div><button class="go" type="submit">Save</button></form>' +
+        '<p class="fine">The Secret Key stays on your server. It is never shown again or sent to anyone\'s browser. Type keys here, not in a chat or email.</p>');
+      b.querySelector("form").addEventListener("submit", function (e) {
+        e.preventDefault(); var f = e.target, btn = f.querySelector(".go"); btn.disabled = true;
+        call("turnstile_settings", { method: "POST", body: { site: f.site.value.trim(), secret: f.secret.value.trim(), on: f.on.checked } }).then(function (k) {
+          btn.disabled = false; f.secret.value = ""; TS = k.on ? k.site : ""; window.BN_TS = TS; msg(b, k.on ? "Saved. The robot check is on. Sign out and open Sign in to see it." : "Saved. The robot check is off.", true);
+        }, function (x) { btn.disabled = false; msg(b, x.message); });
+      });
+    }, function () {});
+  }
   function mailTest() {
     if (!ME || !ME.admin) return;
     var b = panel('<h2>Test site email</h2><p class="sub">Sends a test message to <b>' + esc(ME.email) + '</b> the same way password-reset emails are sent. It should arrive within a minute or two. Check your spam folder too.</p>' +
@@ -1754,10 +1799,10 @@ module.exports = QRCode;
     }, function () {});
   }
   document.addEventListener("click", function (e) {
-    var t = e.target.closest && e.target.closest("[data-bnsec],[data-bnsms],[data-bnclean],[data-bngoogle],[data-bnmail],[data-bnnew]");
+    var t = e.target.closest && e.target.closest("[data-bnsec],[data-bnsms],[data-bnclean],[data-bngoogle],[data-bnmail],[data-bnnew],[data-bnts]");
     if (!t) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (t.matches("[data-bnsec]")) security(); else if (t.matches("[data-bnclean]")) cleanup(); else if (t.matches("[data-bngoogle]")) googleSettings(); else if (t.matches("[data-bnmail]")) mailTest(); else if (t.matches("[data-bnnew]")) newMember(); else smsSettings();
+    if (t.matches("[data-bnsec]")) security(); else if (t.matches("[data-bnclean]")) cleanup(); else if (t.matches("[data-bngoogle]")) googleSettings(); else if (t.matches("[data-bnts]")) tsSettings(); else if (t.matches("[data-bnmail]")) mailTest(); else if (t.matches("[data-bnnew]")) newMember(); else smsSettings();
   }, true);
 
   function signOut() { call("logout", { method: "POST" }).then(function () { location.reload(); }, function () { location.reload(); }); }
@@ -4143,6 +4188,8 @@ left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate
 @media (max-width:560px){.aps-imgp{width:100%}}
 .nw-box{margin-bottom:16px}.nw-box>summary{cursor:pointer;list-style:none;flex-wrap:wrap}.nw-box>summary::-webkit-details-marker{display:none}.nw-feeds{display:flex;flex-direction:column;gap:8px}.nw-feed{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(200px,2.4fr) auto minmax(140px,1fr);gap:8px;align-items:center}.nw-feed input:not([type=checkbox]){min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:var(--bg)}.nw-st.bad{color:#b42318}
 @media (max-width:760px){.nw-feed{grid-template-columns:auto 1fr;padding-bottom:10px;border-bottom:1px solid var(--line)}.nw-feed>input[name^=u]{grid-column:1/-1}}
+.tag.sz-tag{top:auto;bottom:10px;left:10px;background:#1f6f3f;color:#fff;letter-spacing:.04em}
+.cap.cap-ts{border:0;background:none;padding:0}.cap-tsw{min-height:65px}
 .app-sizes{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;color:#1f6f3f;margin:2px 0 4px;line-height:1.3}.app-sizes .i{flex:none}.app-more .chip{cursor:pointer;user-select:none}
 .pe-err{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:#fdecec;color:#9b1c1c;font-weight:600;border:1px solid #f5c2c2}
 .nav-grp{border-top:1px solid #ececea}
@@ -4185,8 +4232,9 @@ body::before{background:#fff}
 .blog-hero.bl-hero.kn-hero{min-height:340px;align-items:flex-end}#app .kn-hero .bl-hero-in{padding-top:120px!important;padding-bottom:40px!important}
 /* listing pop-up: room to breathe on the info side */
 .ld-chatrow{display:flex;flex-wrap:nowrap;gap:10px;align-items:center}.ld-chatrow>.btn{white-space:nowrap;flex:0 1 auto;min-width:0}@media (max-width:440px){.ld-chatrow{gap:8px}.ld-chatrow>.btn{flex:1 1 0;padding-left:10px;padding-right:10px;font-size:14px;justify-content:center}.ld-chatrow>.btn .i{display:none}}.ld-chatrow:empty{display:none}
-.modal .detail-body{padding:48px 44px 40px;gap:18px}.modal .detail-body>h2{padding-right:36px;margin-bottom:2px}.modal .detail-body .price-row{margin-bottom:2px}
+.modal .detail-body{padding:20px 18px 10px;gap:18px}.modal .detail-body>h2{padding-right:36px;margin-bottom:2px}.modal .detail-body .price-row{margin-bottom:2px}
 @media (max-width:900px){.modal .detail-body{padding:28px 22px 30px;gap:16px}.modal .detail-body>h2{padding-right:0}}
+@media (max-width:767px){.scrim:has(>.modal .detail){padding:0}.modal:has(.detail){width:100%;max-width:none;height:100%;max-height:none;border-radius:0}}
 @media (max-width:767px){.blog-hero.bl-hero.kn-hero{min-height:280px}#app .kn-hero .bl-hero-in{padding-top:96px!important;padding-bottom:28px!important}}
 </style>
 
@@ -4529,12 +4577,11 @@ const ltypeTag=l=>l.rent?`<span class="ltag lt-rent">For Rent</span>`:l.ltype&&L
 function card(l){
   const auc=l.cat==="auctions";
   return `<article class="card" data-open="${l.id}" tabindex="0">
-    <div class="thumb">${lthumb(l)}${l.featured?`<span class="tag feat">Featured</span>`:l.bumped&&Date.now()-l.bumped<864e5?`<span class="tag">Bumped</span>`:auc?`<span class="tag">Lot ${l.lot.slice(3)}</span>`:""}
-      <button class="save ${SAVED.has(l.id)?"on":""}" data-save="${l.id}" aria-label="Save listing">${ico("heart","i","width:18px;height:18px")}</button><button class="save share-btn" data-sharelisting="${l.id}" aria-label="Share listing" title="Share">${ico("upload","i","width:17px;height:17px")}</button>${editable(l)?`<button class="save edit-btn" data-edit="${l.id}" aria-label="Edit listing" title="Edit listing">${ico("edit","i","width:16px;height:16px")}</button>`:""}</div>
+    <div class="thumb">${lthumb(l)}${l.featured?`<span class="tag feat">Featured</span>`:l.bumped&&Date.now()-l.bumped<864e5?`<span class="tag">Bumped</span>`:auc?`<span class="tag">Lot ${l.lot.slice(3)}</span>`:""}${appSizesTag(l)}<button class="save ${SAVED.has(l.id)?"on":""}" data-save="${l.id}" aria-label="Save listing">${ico("heart","i","width:18px;height:18px")}</button></div>
     <div class="card-body">
       ${auc?`<div class="lot">${l.lot} \u00B7 ${l.bids} bids</div>`:`<div class="price-row"><span class="price">${priceTxt(l)}</span>${ltypeTag(l)}</div>`}
       <div class="card-title">${esc(l.title)}</div>
-      ${specs(l)}${(()=>{const t=appSizesTxt(appOf(l));return t?`<div class="app-sizes">${ico("tag","i","width:13px;height:13px")}${t}</div>`:""})()}
+      ${specs(l)}
       ${auc?`<div class="bidrow"><div><small>Current bid</small><span class="price">${money(l.price)}</span></div><div class="timer ${l.ends-Date.now()<3600e3?"hot":""}" data-ends="${l.ends}">${ico("clock","i","width:16px;height:16px")}<span>${timeLeft(l.ends-Date.now())}</span></div></div>`
       :`<div class="meta"><span>${ico("pin","i","width:14px;height:14px;vertical-align:-2px")} ${l.town}</span>${lvlBadge(l.seller,{sm:1,icon:1,minK:"rising"})}<span>${l.bumped?"Bumped "+agoTxt(l.bumped):l.posted?l.posted+"d ago":"Today"}</span></div>`}
     </div></article>`;
@@ -4763,6 +4810,8 @@ function appGroupOf(z){const g=APP_SIZES.find(([,L])=>L.includes(z));return g?g[
 function appSizeSet(g){if(!g||!g.size)return [];const L=appGroupOf(g.size)||[];const all=new Set([g.size,...(Array.isArray(g.sizes)?g.sizes:[])].filter(z=>L.includes(z)));return L.filter(z=>all.has(z))}
 function appSizesTxt(g){const z=appSizeSet(g);if(z.length<2)return "";const L=appGroupOf(z[0]),w=x=>APP_WORD[x]||x,i0=L.indexOf(z[0]),i1=L.indexOf(z[z.length-1]);
   return i1-i0+1===z.length&&z.length>2?`Sizes ${w(z[0])} thru ${w(z[z.length-1])} available`:`Sizes ${z.map(w).join(", ").replace(/, ([^,]*)$/," and $1")} available`}
+function appSizesShort(g){const z=appSizeSet(g);if(z.length<2)return "";const L=appGroupOf(z[0]),i0=L.indexOf(z[0]),i1=L.indexOf(z[z.length-1]);return i1-i0+1===z.length&&z.length>2?`Sizes ${z[0]} \u2013 ${z[z.length-1]}`:`Sizes ${z.join(", ")}`}
+function appSizesTag(l){const t=appSizesShort(appOf(l));return t?`<span class="tag sz-tag">${esc(t)}</span>`:""}
 function appMoreSizes(size,sel){const L=size&&appGroupOf(size);if(!L||L.length<2)return "";return `<div class="chips app-more">${L.filter(z=>z!==size).map(z=>`<label class="chip ${sel.includes(z)?"on":""}"><input type="checkbox" value="${esc(z)}" ${sel.includes(z)?"checked":""} hidden>${esc(z)}</label>`).join("")}</div>`}
 function appOf(l){if(!l||l.cat!=="classifieds"&&l.cat!=="auctions")return null;if(subOf(l)!=="Clothing & shoes"&&!l.app)return null;
   const g=Object.assign({},l.app||{}),t=" "+(l.title+" "+(l.desc||"")).toLowerCase()+" ";
@@ -6958,7 +7007,7 @@ function acctMenuHTML(){
     ${it("#dashboard","chart","My Dashboard","overview")}
     ${grp("sell","tag","Buying &amp; selling",[it("#dashboard","list","My listings","listings"),it("#import","upload","Bulk import"),it("#dashboard","gavel","Auctions &amp; bids","auctions"),it("#dashboard","cart","Purchases","purchases",purch),it("#dashboard","cash","Sales &amp; payouts","sales"),it("#dashboard","star","Featured &amp; plans","plans")],purch)}
     ${grp("comm","user","Community",[it("#social","user","Clubs &amp; Groups"),it("#social--new","plus","Create a group"),...(canWrite()?[it("#dashboard","news","My blog posts","posts")]:[])])}
-    ${grp("acct","gear","Account",[it("#dashboard","user","Profile &amp; contact","profile"),it("#dashboard","gear","Account settings","settings")].concat(window.BN_AUTH&&window.BN_ME?[`<a href="#dashboard" data-bnsec role="menuitem">${ico("lock","i","width:18px;height:18px")}Two-step sign-in${window.BN_ME.mfa?' <small style="color:#1a6b3c;font-weight:700">On</small>':""}</a>`].concat(window.BN_ME.admin?[`<a href="#dashboard" data-bnsms role="menuitem">${ico("phone","i","width:18px;height:18px")}Text codes for sign-ups</a>`,`<a href="#dashboard" data-bngoogle role="menuitem">${ico("user","i","width:18px;height:18px")}Sign in with Google</a>`,`<a href="#dashboard" data-bnmail role="menuitem">${ico("mail","i","width:18px;height:18px")}Test site email</a>`,`<a href="#dashboard" data-bnclean role="menuitem">${ico("shield","i","width:18px;height:18px")}Server cleanup</a>`]:[]):[]))}
+    ${grp("acct","gear","Account",[it("#dashboard","user","Profile &amp; contact","profile"),it("#dashboard","gear","Account settings","settings")].concat(window.BN_AUTH&&window.BN_ME?[`<a href="#dashboard" data-bnsec role="menuitem">${ico("lock","i","width:18px;height:18px")}Two-step sign-in${window.BN_ME.mfa?' <small style="color:#1a6b3c;font-weight:700">On</small>':""}</a>`].concat(window.BN_ME.admin?[`<a href="#dashboard" data-bnsms role="menuitem">${ico("phone","i","width:18px;height:18px")}Text codes for sign-ups</a>`,`<a href="#dashboard" data-bngoogle role="menuitem">${ico("user","i","width:18px;height:18px")}Sign in with Google</a>`,`<a href="#dashboard" data-bnts role="menuitem">${ico("shield","i","width:18px;height:18px")}Robot check (Turnstile)</a>`,`<a href="#dashboard" data-bnmail role="menuitem">${ico("mail","i","width:18px;height:18px")}Test site email</a>`,`<a href="#dashboard" data-bnclean role="menuitem">${ico("shield","i","width:18px;height:18px")}Server cleanup</a>`]:[]):[]))}
     ${ADS.admin?grp("admin","shield","Admin",[it("#admin-approvals","shield","Approvals",null,apN),it("#admin-users","user","Users",null,upend),...(window.BN_ME&&window.BN_ME.admin?[`<a href="#admin-users" data-bnnew role="menuitem" class="acct-sub">${ico("plus","i","width:18px;height:18px")}Create new user</a>`]:[]),it("#admin-ads","folder","Ads",null,pend),it("#admin-inbox","mail","Inbox",null,inbox),it("#admin-posts","news","Blog posts",null,postsN),it("#admin-orders","cart","Shop orders",null,ordN),it("#admin-media","grid","Media"),it("#businesses","store","Businesses")],apN+upend+pend+inbox+ordN,"admin"):""}
     ${window.BN_ME?`<a href="#home" class="acct-out" data-signout role="menuitem"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</a>`:""}`;
 }
@@ -7960,10 +8009,16 @@ function rvPick(){const P=allPlaces();openModal(`<div class="form"><div class="e
 /* ================= BN Verify (human check) ================= */
 const CAP_FORMS=new Set(["galForm","galRevForm","coForm","postForm","adForm","rvForm","rvPlaceForm","msgForm","bizMsg","nlForm","ltForm","replyForm","bidForm"]);
 const CAP_TTL=30*60*1000;let HUMAN_OK=0,CAP_FAILS=0;
+/* when the Turnstile robot check is on, forms show it instead of BN Verify; the server confirms each answer */
+function tsMountAll(){if(!window.BN_TS||!window.BN_TSRENDER)return;document.querySelectorAll("[data-tsw]:not([data-wid]):not([data-busy])").forEach(el=>{el.setAttribute("data-busy","1");window.BN_TSRENDER(el,t=>{const w=el.closest("[data-cap]");
+  fetch("/api.php?r=human",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-BN":"1"},body:JSON.stringify({ts:t})}).then(r=>r.ok?r.json():r.json().then(j=>Promise.reject(j&&j.error&&j.error.message||"try again"))).then(()=>{HUMAN_OK=Date.now();
+    if(w){w.classList.remove("need");const m=w.querySelector(".cap-msg");if(m)m.hidden=true;w.classList.add("ok")}},x=>{if(w){const m=w.querySelector(".cap-msg");if(m){m.textContent="The robot check didn't go through. Please try it again.";m.hidden=false}}try{window.turnstile.reset(el.getAttribute("data-wid"))}catch(e){}})})})}
+new MutationObserver(()=>{if(window.BN_TS)tsMountAll()}).observe(document.body||document.documentElement,{childList:true,subtree:true});
 const capValid=()=>Date.now()-HUMAN_OK<CAP_TTL;
 const CAP_TILES=[["coin","a nickel"],["car","a car"],["home","a house"],["tag","a price tag"],["star","a star"],["atv","a bike"],["gavel","a gavel"],["mail","an envelope"]];
 function capTile(k){if(k==="coin")return `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#c7ccd1" stroke="#7b828a" stroke-width="2"/><circle cx="20" cy="20" r="13" fill="none" stroke="#8a9198"/><text x="20" y="25" text-anchor="middle" font-size="12" font-family="Archivo,Arial" font-weight="700" fill="#17181a">5\u00A2</text></svg>`;return ico(k,"i","width:30px;height:30px")}
-function capHTML(){return `<div class="cap ${capValid()?"ok":""}" data-cap>
+function capHTML(){if(window.BN_TS&&window.BN_TSRENDER&&!capValid())return `<div class="cap cap-ts" data-cap><input class="cap-hp" type="text" name="bn_trap_x7" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore aria-hidden="true"><div class="cap-tsw" data-tsw></div><p class="cap-msg" hidden></p></div>`;
+  return `<div class="cap ${capValid()?"ok":""}" data-cap>
   <input class="cap-hp" type="text" name="bn_trap_x7" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore aria-hidden="true">
   <div class="cap-row"><button type="button" class="cap-box" data-capstart aria-pressed="${capValid()}"><span class="cap-chk" aria-hidden="true">${capValid()?"\u2713":""}</span><span>${capValid()?"Verified. You're human.":"I'm not a robot"}</span></button>
   <span class="cap-brand"><span class="cap-logo">5\u00A2</span><span>BN Verify</span></span></div>
@@ -9364,8 +9419,8 @@ function shopFilter(L,skip){const f=SF;return L.filter(l=>{const a=attrs(l);
   if(skip!=="apparel"&&!appMatch(l,f,skip))return false;
   if(f.featured&&!l.featured)return false;if(skip!=="posted"&&f.posted&&(l.bumped&&Date.now()-l.bumped<864e5?0:l.posted)>+f.posted)return false;return true})}
 const sfChip=(k,v,label,n)=>`<button class="chip ${String(SF[k])===String(v)?"on":""}" data-sf="${k}" data-sfv="${esc(v)}">${esc(label)}${n!=null?` <span class="mono">${n}</span>`:""}</button>`;
-function shopCard(l){const u=userByName(l.seller);return `<article class="scard"><div class="thumb" data-open="${l.id}">${lthumb(l)}${l.featured?`<span class="tag feat">Featured</span>`:""}<button class="save ${SAVED.has(l.id)?"on":""}" data-save="${l.id}" aria-label="Save">${ico("heart","i","width:18px;height:18px")}</button></div>
-  <div class="scard-b"><span class="price">${money(l.price)}</span><div class="scard-t" data-open="${l.id}">${esc(l.title)}</div>${(()=>{const t=appSizesTxt(appOf(l));return t?`<div class="app-sizes">${ico("tag","i","width:13px;height:13px")}${t}</div>`:""})()}
+function shopCard(l){const u=userByName(l.seller);return `<article class="scard"><div class="thumb" data-open="${l.id}">${lthumb(l)}${l.featured?`<span class="tag feat">Featured</span>`:""}${appSizesTag(l)}<button class="save ${SAVED.has(l.id)?"on":""}" data-save="${l.id}" aria-label="Save">${ico("heart","i","width:18px;height:18px")}</button></div>
+  <div class="scard-b"><span class="price">${money(l.price)}</span><div class="scard-t" data-open="${l.id}">${esc(l.title)}</div>
     <div class="scard-m"><span class="pill mute">${esc(condOf(l))}</span><span>${CATS[l.cat].name}</span>${u&&u.trusted?`<span class="pill good">\u2713 Trusted</span>`:""}</div>
     <div class="scard-m">${ico("pin","i","width:13px;height:13px")} ${esc(l.town)} \u00B7 ${l.posted?l.posted+"d ago":"Today"}</div>
     <div class="scard-a"><button class="btn btn-accent btn-sm" data-ltaction="${l.id}">${ico("cash","i","width:15px;height:15px")}Buy now</button><button class="btn btn-ghost btn-sm" data-cartadd="${l.id}" aria-label="Add to cart">${ico("cart","i","width:15px;height:15px")}${CART.includes(l.id)?"In cart":"Add to cart"}</button></div></div></article>`}
