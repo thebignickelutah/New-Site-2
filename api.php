@@ -433,6 +433,8 @@ function bn_rewards_status(string $uid): array {
 function bn_bizpage_ok(string $uid): bool {
     $g = bn_get_doc('settings/bizpages');
     if ($g && isset($g->grants) && is_object($g->grants) && !empty($g->grants->$uid)) return true;
+    $up = bn_get_doc('userposts/' . $uid);
+    if ($up && isset($up->fbpTrial) && is_object($up->fbpTrial) && (int) ($up->fbpTrial->until ?? 0) > bn_now()) return true;
     $ao = bn_get_doc('adorders/' . $uid) ?? new stdClass();
     foreach (bn_objs($ao->upgrades ?? []) as $u) {
         if (($u->status ?? '') !== 'Paid') continue;
@@ -446,7 +448,35 @@ function bn_role(string $uid): string {
     $r = is_object($u) ? (string) ($u->role ?? '') : '';
     return in_array($r, ['Member', 'Writer', 'Business', 'Moderator', 'Admin'], true) ? $r : 'Member';
 }
+/* business website free trial: the first 100 members get 6 months, everyone after gets 3 months. The server sets the dates; one trial per member. */
+function bn_trial_new(): object {
+    $n = 0;
+    $st = bn_db()->prepare('SELECT data FROM bn_docs WHERE col = ? AND deleted = 0');
+    $st->execute(['userposts']);
+    foreach ($st as $row) { $d = json_decode((string) $row['data'], false); if (is_object($d) && isset($d->fbpTrial) && is_object($d->fbpTrial) && ($d->fbpTrial->tier ?? '') === 'founding') $n++; }
+    $tier = $n < 100 ? 'founding' : 'trial';
+    $now = bn_now();
+    $until = (new DateTime('@' . intdiv($now, 1000)))->modify($tier === 'founding' ? '+6 months' : '+3 months')->getTimestamp() * 1000;
+    return (object) ['start' => $now, 'until' => $until, 'tier' => $tier];
+}
+/* paid through: the last admin-confirmed business website payment plus 31 days */
+function bn_bizpage_paid_until(string $uid): int {
+    $ao = bn_get_doc('adorders/' . $uid) ?? new stdClass();
+    $max = 0;
+    foreach (bn_objs($ao->upgrades ?? []) as $u) {
+        if (($u->status ?? '') !== 'Paid') continue;
+        foreach (bn_objs($u->items ?? []) as $i) if (($i->kind ?? '') === 'bizsite') $max = max($max, (int) ($u->paidAt ?? $u->at ?? 0) + 31 * BN_DAY_MS);
+    }
+    return $max;
+}
 function bn_guard_userposts(object $new, ?object $old, string $uid): object {
+    // members can't set or stretch their own free trial or paid-through date
+    if ($old && isset($old->fbpTrial) && is_object($old->fbpTrial)) $new->fbpTrial = $old->fbpTrial;
+    elseif (isset($new->fbpTrial)) $new->fbpTrial = bn_trial_new();
+    if (property_exists($new, 'fbpPaidUntil') || ($old && property_exists($old, 'fbpPaidUntil'))) {
+        $pu = bn_bizpage_paid_until($uid);
+        if ($pu > 0) $new->fbpPaidUntil = $pu; else unset($new->fbpPaidUntil);
+    }
     // a member can't take over listings that already belong to someone else (e.g. copies left in a shared browser)
     if (property_exists($new, 'listings') && is_array($new->listings)) {
         $mine = [];
