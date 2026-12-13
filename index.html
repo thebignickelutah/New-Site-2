@@ -4181,6 +4181,9 @@ body::before{background:#fff}
 @media (max-width:640px){.hdr .logo-img{width:42px;height:42px}.hdr .hdr-top .ibtn{width:38px;height:38px}.hdr .hdr-top .ibtn .i{width:22px;height:22px}.hdr .hdr-temp-l #hdrTemp{font-size:19px}}
 /* every page header lines its words up with the logo: one content width for all hero areas */
 #app .page-head>.wrap,#app .page-head>.wrap.wide,#app .bl-hero-in,#app .sc-hero-in{max-width:1240px!important;width:100%;margin-left:auto;margin-right:auto;padding-left:max(16px,env(safe-area-inset-left,0px))!important;padding-right:max(16px,env(safe-area-inset-right,0px))!important;box-sizing:border-box}
+/* News page hero: taller, with the words sitting lower */
+.blog-hero.bl-hero.kn-hero{min-height:340px;align-items:flex-end}#app .kn-hero .bl-hero-in{padding-top:120px!important;padding-bottom:40px!important}
+@media (max-width:767px){.blog-hero.bl-hero.kn-hero{min-height:280px}#app .kn-hero .bl-hero-in{padding-top:96px!important;padding-bottom:28px!important}}
 </style>
 
 <div id="svgdefs" hidden></div>
@@ -5854,7 +5857,6 @@ function vNews(id){
       <h1>Northern Utah News</h1><p>${new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})} \u00B7 Local headlines, outdoors, food and marketplace news</p>
       <form class="bl-search" id="blogSearch" role="search">${ico("search","i","width:18px;height:18px")}<input id="blogQ" type="search" placeholder="Search articles by title, topic, or tag\u2026" value="${esc(blogQ)}" aria-label="Search news articles"><button>Search</button></form>
     </div></div></section>
-  <div class="pt-center">${ptBlock("news")}</div>
   <div class="bl-wrap">${knTopHTML()}<div class="bl-cols"><div class="bl-main">
     ${knRiverHTML()}
     <div class="kn-mid" data-slot="mid"></div>
