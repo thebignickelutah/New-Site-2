@@ -2269,6 +2269,19 @@ main{min-height:60vh}
 .ps-set{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}.ps-set .fld span,#psSet .fld span{display:block;font:600 12px var(--f-body);color:var(--muted);margin-bottom:4px}.ps-list{display:grid;gap:12px}.ps-card{display:grid;grid-template-columns:150px 1fr;gap:16px;margin:0;align-items:start}.ps-art{width:150px;height:150px;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}.ps-art img{max-width:86%;max-height:86%;object-fit:contain}.ps-h{display:flex;justify-content:space-between;gap:10px;align-items:center}.ps-track{max-width:180px}
 @media (max-width:640px){.ps-top{grid-template-columns:1fr}.ps-card{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}}
 .hub{display:grid;gap:26px}.hub-steps{display:grid;gap:8px;padding:22px;border-radius:16px;background:var(--fg);color:var(--paper,#fff)}.hub-steps h2{margin:0 0 6px;color:inherit}.hub-step{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.07);color:inherit;text-decoration:none}.hub-step:hover{background:rgba(255,255,255,.14)}.hub-step>b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f5c26b;color:#111;font-size:16px;flex:none}.hub-step span{flex:1;display:flex;flex-direction:column}.hub-step small{opacity:.75}
+.vc-grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
+.vc-side{padding:18px}.vc-side h3{font-size:15px}
+.vc-drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px 14px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;background:var(--bg2,#f6f6f4)}
+.vc-drop:hover{border-color:var(--ink)}
+.vc-views{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.vc-views figure{margin:0!important;padding:12px}.vc-views figcaption{font-weight:700;font-size:14px;margin:0 0 8px}
+.vc-box{position:relative;aspect-ratio:1/1;display:grid;place-items:center;border-radius:10px;background:#fff;overflow:hidden}
+.vc-box img{max-width:100%;max-height:100%;object-fit:contain}
+.vc-check{background-color:#fff;background-image:linear-gradient(45deg,#e9e9e9 25%,transparent 25%,transparent 75%,#e9e9e9 75%),linear-gradient(45deg,#e9e9e9 25%,transparent 25%,transparent 75%,#e9e9e9 75%);background-size:20px 20px;background-position:0 0,10px 10px}
+.vc-busy{position:absolute;inset:auto 10px 10px auto;background:#111;color:#fff;font-size:13px;padding:6px 10px;border-radius:999px}
+.vc-acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 8px}
+.vc-tip{max-width:760px}
+@media(max-width:860px){.vc-grid{grid-template-columns:1fr}.vc-views{grid-template-columns:1fr}}
 .hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}.hub-card{display:flex;flex-direction:column;gap:8px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card,#fff)}.hub-card h3{margin:4px 0 0}.hub-card p{margin:0;color:var(--muted);flex:1}.hub-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:var(--fg);color:var(--paper,#fff)}.hub-price{font:700 15px var(--f-body)}.hub-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.hub-note{text-align:center;margin:0}.as-plug .i{color:#fff}
 .as-top-l{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.as-top-l #asName{min-width:200px}.as-sec{border-top:1px solid var(--line);padding:10px 0 4px}.as-sec:first-child{border-top:0;padding-top:0}.as-sec summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}.as-sec summary::-webkit-details-marker{display:none}.as-sec summary::after{content:"+";font:600 18px var(--f-body);color:var(--muted)}.as-sec[open] summary::after{content:"\2013"}.as-sec summary h3{margin:0}.as-sec>div{margin:10px 0 8px}
 .as-stk,.as-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.as-icons{grid-template-columns:repeat(4,1fr)}.as-stk button,.as-icons button{display:flex;align-items:center;justify-content:center;height:54px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);cursor:pointer;color:var(--fg)}.as-icons button{height:42px}.as-stk button:hover,.as-icons button:hover{border-color:var(--fg)}.as-stk img{max-width:100%;max-height:100%}
@@ -4302,7 +4315,7 @@ body::before{background:#fff}
         <li><a href="#promos" data-v="promos" class="nav-promo"><svg class="i"><use href="#i-star"/></svg>Deals &amp; Promotions</a></li>
         <li><details class="nav-grp" data-ngrp="sale" open><summary><svg class="i"><use href="#i-tag"/></svg><span>For Sale</span><svg class="i nav-gcar"><use href="#i-down"/></svg></summary><div class="nav-gi"><a href="#classifieds" data-v="classifieds"><svg class="i"><use href="#i-tag"/></svg><span>Classifieds</span></a><a href="#homes" data-v="homes"><svg class="i"><use href="#i-home"/></svg><span>Homes</span></a><a href="#autos" data-v="autos"><svg class="i"><use href="#i-car"/></svg><span>Autos</span></a><a href="#powersports" data-v="powersports"><svg class="i"><use href="#i-atv"/></svg><span>PowerSports</span></a><a href="#rv" data-v="rv"><svg class="i"><use href="#i-rv"/></svg><span>RV</span></a><a href="#horses" data-v="horses"><svg class="i"><use href="#i-horse"/></svg><span>Equine</span></a><a href="#auctions" data-v="auctions"><svg class="i"><use href="#i-gavel"/></svg><span>Auctions</span></a><a href="#shop" data-v="shop"><svg class="i"><use href="#i-cash"/></svg><span>Shopping</span></a></div></details></li>
         <li><details class="nav-grp" data-ngrp="social"><summary><svg class="i"><use href="#i-talk"/></svg><span>Social</span><svg class="i nav-gcar"><use href="#i-down"/></svg></summary><div class="nav-gi"><a href="#social" data-v="social"><svg class="i"><use href="#i-talk"/></svg><span>Feed</span></a><a href="#social--groups" data-v="social"><svg class="i"><use href="#i-user"/></svg><span>Groups</span></a><a href="#gallery" data-v="gallery"><svg class="i"><use href="#i-camera"/></svg><span>Gallery</span></a><a href="#reviews" data-v="reviews"><svg class="i"><use href="#i-star"/></svg><span>Reviews</span></a></div></details></li>
-        <li><details class="nav-grp" data-ngrp="biz"><summary><svg class="i"><use href="#i-store"/></svg><span>Business</span><svg class="i nav-gcar"><use href="#i-down"/></svg></summary><div class="nav-gi"><a href="#biz-hub" data-v="biz-hub"><svg class="i"><use href="#i-star"/></svg><span>Start your business</span></a><a href="#businesses" data-v="businesses"><svg class="i"><use href="#i-store"/></svg><span>Business directory</span></a><a href="#biz-hub--website"><svg class="i"><use href="#i-home"/></svg><span>Business websites</span></a><a href="#advertise" data-v="advertise"><svg class="i"><use href="#i-tag"/></svg><span>Advertise</span></a><a href="#design-studio" data-v="design-studio"><svg class="i"><use href="#i-edit"/></svg><span>Design Studio</span></a><a href="#design-studio--card"><svg class="i"><use href="#i-user"/></svg><span>Business cards</span></a><a href="#design-studio--wear"><svg class="i"><use href="#i-store"/></svg><span>Shirts &amp; hats</span></a><a href="#sell-faster" data-v="sell-faster"><svg class="i"><use href="#i-megaphone"/></svg><span>Sell faster</span></a></div></details></li>
+        <li><details class="nav-grp" data-ngrp="biz"><summary><svg class="i"><use href="#i-store"/></svg><span>Business</span><svg class="i nav-gcar"><use href="#i-down"/></svg></summary><div class="nav-gi"><a href="#biz-hub" data-v="biz-hub"><svg class="i"><use href="#i-star"/></svg><span>Start your business</span></a><a href="#businesses" data-v="businesses"><svg class="i"><use href="#i-store"/></svg><span>Business directory</span></a><a href="#biz-hub--website"><svg class="i"><use href="#i-home"/></svg><span>Business websites</span></a><a href="#advertise" data-v="advertise"><svg class="i"><use href="#i-tag"/></svg><span>Advertise</span></a><a href="#design-studio" data-v="design-studio"><svg class="i"><use href="#i-edit"/></svg><span>Design Studio</span></a><a href="#design-studio--card"><svg class="i"><use href="#i-user"/></svg><span>Business cards</span></a><a href="#design-studio--wear"><svg class="i"><use href="#i-store"/></svg><span>Shirts &amp; hats</span></a><a href="#vectorize" data-v="vectorize"><svg class="i"><use href="#i-grid"/></svg><span>Vector converter</span></a><a href="#sell-faster" data-v="sell-faster"><svg class="i"><use href="#i-megaphone"/></svg><span>Sell faster</span></a></div></details></li>
         <li><details class="nav-grp" data-ngrp="xtras" id="xtras"><summary><svg class="i"><use href="#i-star"/></svg><span>Xtras</span><svg class="i nav-gcar"><use href="#i-down"/></svg></summary><div class="nav-gi"><a href="#news" data-v="news"><svg class="i"><use href="#i-news"/></svg><span>News</span></a><a href="#weather" data-v="weather"><svg class="i"><use href="#i-radar"/></svg><span>Weather</span></a><a href="#about" data-v="about"><svg class="i"><use href="#i-user"/></svg><span>About us</span></a></div></details></li>
         <li class="nav-ad bottom"><span class="ad-lbl">Sponsored</span><a class="nav-spon" href="#news--wp-tokyo-station-ogden-utah" aria-label="Tokyo Station Teppanyaki &amp; Sushi, Ogden"><img src="data:image/webp;base64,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" alt="Tokyo Station Teppanyaki &amp; Sushi" width="277" height="110"></a></li>
       </ul>
@@ -4411,6 +4424,1229 @@ body::before{background:#fff}
   <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
 </svg>
 
+<script>
+/*
+	imagetracer.js version 1.2.6
+	Simple raster image tracer and vectorizer written in JavaScript.
+	andras@jankovics.net
+*/
+
+/*
+
+The Unlicense / PUBLIC DOMAIN
+
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or
+distribute this software, either in source code form or as a compiled
+binary, for any purpose, commercial or non-commercial, and by any
+means.
+
+In jurisdictions that recognize copyright laws, the author or authors
+of this software dedicate any and all copyright interest in the
+software to the public domain. We make this dedication for the benefit
+of the public at large and to the detriment of our heirs and
+successors. We intend this dedication to be an overt act of
+relinquishment in perpetuity of all present and future rights to this
+software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+For more information, please refer to http://unlicense.org/
+
+*/
+
+(function(){ 'use strict';
+
+function ImageTracer(){
+	var _this = this;
+
+	this.versionnumber = '1.2.6',
+	
+	////////////////////////////////////////////////////////////
+	//
+	//  API
+	//
+	////////////////////////////////////////////////////////////
+	
+	// Loading an image from a URL, tracing when loaded,
+	// then executing callback with the scaled svg string as argument
+	this.imageToSVG = function( url, callback, options ){
+		options = _this.checkoptions(options);
+		// loading image, tracing and callback
+		_this.loadImage(
+			url,
+			function(canvas){
+				callback(
+					_this.imagedataToSVG( _this.getImgdata(canvas), options )
+				);
+			},
+			options
+		);
+	},// End of imageToSVG()
+	
+	// Tracing imagedata, then returning the scaled svg string
+	this.imagedataToSVG = function( imgd, options ){
+		options = _this.checkoptions(options);
+		// tracing imagedata
+		var td = _this.imagedataToTracedata( imgd, options );
+		// returning SVG string
+		return _this.getsvgstring(td, options);
+	},// End of imagedataToSVG()
+	
+	// Loading an image from a URL, tracing when loaded,
+	// then executing callback with tracedata as argument
+	this.imageToTracedata = function( url, callback, options ){
+		options = _this.checkoptions(options);
+		// loading image, tracing and callback
+		_this.loadImage(
+				url,
+				function(canvas){
+					callback(
+						_this.imagedataToTracedata( _this.getImgdata(canvas), options )
+					);
+				},
+				options
+		);
+	},// End of imageToTracedata()
+	
+	// Tracing imagedata, then returning tracedata (layers with paths, palette, image size)
+	this.imagedataToTracedata = function( imgd, options ){
+		options = _this.checkoptions(options);
+		
+		// 1. Color quantization
+		var ii = _this.colorquantization( imgd, options );
+		
+		if(options.layering === 0){// Sequential layering
+			
+			// create tracedata object
+			var tracedata = {
+				layers : [],
+				palette : ii.palette,
+				width : ii.array[0].length-2,
+				height : ii.array.length-2
+			};
+			
+			// Loop to trace each color layer
+			for(var colornum=0; colornum<ii.palette.length; colornum++){
+				
+				// layeringstep -> pathscan -> internodes -> batchtracepaths
+				var tracedlayer =
+					_this.batchtracepaths(
+							
+						_this.internodes(
+								
+							_this.pathscan(
+								_this.layeringstep( ii, colornum ),
+								options.pathomit
+							),
+							
+							options
+							
+						),
+						
+						options.ltres,
+						options.qtres
+						
+					);
+				
+				// adding traced layer
+				tracedata.layers.push(tracedlayer);
+				
+			}// End of color loop
+			
+		}else{// Parallel layering
+			// 2. Layer separation and edge detection
+			var ls = _this.layering( ii );
+			
+			// Optional edge node visualization
+			if(options.layercontainerid){ _this.drawLayers( ls, _this.specpalette, options.scale, options.layercontainerid ); }
+			
+			// 3. Batch pathscan
+			var bps = _this.batchpathscan( ls, options.pathomit );
+			
+			// 4. Batch interpollation
+			var bis = _this.batchinternodes( bps, options );
+			
+			// 5. Batch tracing and creating tracedata object
+			var tracedata = {
+				layers : _this.batchtracelayers( bis, options.ltres, options.qtres ),
+				palette : ii.palette,
+				width : imgd.width,
+				height : imgd.height
+			};
+			
+		}// End of parallel layering
+		
+		// return tracedata
+		return tracedata;
+		
+	},// End of imagedataToTracedata()
+	
+	this.optionpresets = {
+		'default': {
+			
+			// Tracing
+			corsenabled : false,
+			ltres : 1,
+			qtres : 1,
+			pathomit : 8,
+			rightangleenhance : true,
+			
+			// Color quantization
+			colorsampling : 2,
+			numberofcolors : 16,
+			mincolorratio : 0,
+			colorquantcycles : 3,
+			
+			// Layering method
+			layering : 0,
+			
+			// SVG rendering
+			strokewidth : 1,
+			linefilter : false,
+			scale : 1,
+			roundcoords : 1,
+			viewbox : false,
+			desc : false,
+			lcpr : 0,
+			qcpr : 0,
+			
+			// Blur
+			blurradius : 0,
+			blurdelta : 20
+			
+		},
+		'posterized1': { colorsampling:0, numberofcolors:2 },
+		'posterized2': { numberofcolors:4, blurradius:5 },
+		'curvy': { ltres:0.01, linefilter:true, rightangleenhance:false },
+		'sharp': { qtres:0.01, linefilter:false },
+		'detailed': { pathomit:0, roundcoords:2, ltres:0.5, qtres:0.5, numberofcolors:64 },
+		'smoothed': { blurradius:5, blurdelta: 64 },
+		'grayscale': { colorsampling:0, colorquantcycles:1, numberofcolors:7 },
+		'fixedpalette': { colorsampling:0, colorquantcycles:1, numberofcolors:27 },
+		'randomsampling1': { colorsampling:1, numberofcolors:8 },
+		'randomsampling2': { colorsampling:1, numberofcolors:64 },
+		'artistic1': { colorsampling:0, colorquantcycles:1, pathomit:0, blurradius:5, blurdelta: 64, ltres:0.01, linefilter:true, numberofcolors:16, strokewidth:2 },
+		'artistic2': { qtres:0.01, colorsampling:0, colorquantcycles:1, numberofcolors:4, strokewidth:0 },
+		'artistic3': { qtres:10, ltres:10, numberofcolors:8 },
+		'artistic4': { qtres:10, ltres:10, numberofcolors:64, blurradius:5, blurdelta: 256, strokewidth:2 },
+		'posterized3': { ltres: 1, qtres: 1, pathomit: 20, rightangleenhance: true, colorsampling: 0, numberofcolors: 3,
+			mincolorratio: 0, colorquantcycles: 3, blurradius: 3, blurdelta: 20, strokewidth: 0, linefilter: false,
+			roundcoords: 1, pal: [ { r: 0, g: 0, b: 100, a: 255 }, { r: 255, g: 255, b: 255, a: 255 } ] }
+	},// End of optionpresets
+	
+	// creating options object, setting defaults for missing values
+	this.checkoptions = function(options){
+		options = options || {};
+		// Option preset
+		if(typeof options === 'string'){
+			options = options.toLowerCase();
+			if( _this.optionpresets[options] ){ options = _this.optionpresets[options]; }else{ options = {}; }
+		}
+		// Defaults
+		var ok = Object.keys(_this.optionpresets['default']);
+		for(var k=0; k<ok.length; k++){
+			if(!options.hasOwnProperty(ok[k])){ options[ok[k]] = _this.optionpresets['default'][ok[k]]; }
+		}
+		// options.pal is not defined here, the custom palette should be added externally: options.pal = [ { 'r':0, 'g':0, 'b':0, 'a':255 }, {...}, ... ];
+		// options.layercontainerid is not defined here, can be added externally: options.layercontainerid = 'mydiv'; ... <div id="mydiv"></div>
+		return options;
+	},// End of checkoptions()
+	
+	////////////////////////////////////////////////////////////
+	//
+	//  Vectorizing functions
+	//
+	////////////////////////////////////////////////////////////
+	
+	// 1. Color quantization
+	// Using a form of k-means clustering repeatead options.colorquantcycles times. http://en.wikipedia.org/wiki/Color_quantization
+	this.colorquantization = function( imgd, options ){
+		var arr = [], idx=0, cd,cdl,ci, paletteacc = [], pixelnum = imgd.width * imgd.height, i, j, k, cnt, palette;
+		
+		// imgd.data must be RGBA, not just RGB
+		if( imgd.data.length < pixelnum * 4 ){
+			var newimgddata = new Uint8ClampedArray(pixelnum * 4);
+			for(var pxcnt = 0; pxcnt < pixelnum ; pxcnt++){
+				newimgddata[pxcnt*4  ] = imgd.data[pxcnt*3  ];
+				newimgddata[pxcnt*4+1] = imgd.data[pxcnt*3+1];
+				newimgddata[pxcnt*4+2] = imgd.data[pxcnt*3+2];
+				newimgddata[pxcnt*4+3] = 255;
+			}
+			imgd.data = newimgddata;
+		}// End of RGBA imgd.data check
+		
+		// Filling arr (color index array) with -1
+		for( j=0; j<imgd.height+2; j++ ){ arr[j]=[]; for(i=0; i<imgd.width+2 ; i++){ arr[j][i] = -1; } }
+		
+		// Use custom palette if pal is defined or sample / generate custom length palette
+		if(options.pal){
+			palette = options.pal;
+		}else if(options.colorsampling === 0){
+			palette = _this.generatepalette(options.numberofcolors);
+		}else if(options.colorsampling === 1){
+			palette = _this.samplepalette( options.numberofcolors, imgd );
+		}else{
+			palette = _this.samplepalette2( options.numberofcolors, imgd );
+		}
+		
+		// Selective Gaussian blur preprocessing
+		if( options.blurradius > 0 ){ imgd = _this.blur( imgd, options.blurradius, options.blurdelta ); }
+		
+		// Repeat clustering step options.colorquantcycles times
+		for( cnt=0; cnt < options.colorquantcycles; cnt++ ){
+			
+			// Average colors from the second iteration
+			if(cnt>0){
+				// averaging paletteacc for palette
+				for( k=0; k < palette.length; k++ ){
+					
+					// averaging
+					if( paletteacc[k].n > 0 ){
+						palette[k] = {  r: Math.floor( paletteacc[k].r / paletteacc[k].n ),
+										g: Math.floor( paletteacc[k].g / paletteacc[k].n ),
+										b: Math.floor( paletteacc[k].b / paletteacc[k].n ),
+										a:  Math.floor( paletteacc[k].a / paletteacc[k].n ) };
+					}
+					
+					// Randomizing a color, if there are too few pixels and there will be a new cycle
+					if( ( paletteacc[k].n/pixelnum < options.mincolorratio ) && ( cnt < options.colorquantcycles-1 ) ){
+						palette[k] = {  r: Math.floor(Math.random()*255),
+										g: Math.floor(Math.random()*255),
+										b: Math.floor(Math.random()*255),
+										a: Math.floor(Math.random()*255) };
+					}
+					
+				}// End of palette loop
+			}// End of Average colors from the second iteration
+			
+			// Reseting palette accumulator for averaging
+			for( i=0; i < palette.length; i++ ){ paletteacc[i] = { r:0, g:0, b:0, a:0, n:0 }; }
+			
+			// loop through all pixels
+			for( j=0; j < imgd.height; j++ ){
+				for( i=0; i < imgd.width; i++ ){
+					
+					// pixel index
+					idx = (j*imgd.width+i)*4;
+					
+					// find closest color from palette by measuring (rectilinear) color distance between this pixel and all palette colors
+					ci=0; cdl = 1024; // 4 * 256 is the maximum RGBA distance
+					for( k=0; k<palette.length; k++ ){
+						
+						// In my experience, https://en.wikipedia.org/wiki/Rectilinear_distance works better than https://en.wikipedia.org/wiki/Euclidean_distance
+						cd = 
+							( palette[k].r > imgd.data[idx  ] ? palette[k].r - imgd.data[idx  ] : imgd.data[idx  ] - palette[k].r ) +
+							( palette[k].g > imgd.data[idx+1] ? palette[k].g - imgd.data[idx+1] : imgd.data[idx+1] - palette[k].g ) +
+							( palette[k].b > imgd.data[idx+2] ? palette[k].b - imgd.data[idx+2] : imgd.data[idx+2] - palette[k].b ) +
+							( palette[k].a > imgd.data[idx+3] ? palette[k].a - imgd.data[idx+3] : imgd.data[idx+3] - palette[k].a );
+						
+						// Remember this color if this is the closest yet
+						if(cd<cdl){ cdl = cd; ci = k; }
+						
+					}// End of palette loop
+					
+					// add to palettacc
+					paletteacc[ci].r += imgd.data[idx  ];
+					paletteacc[ci].g += imgd.data[idx+1];
+					paletteacc[ci].b += imgd.data[idx+2];
+					paletteacc[ci].a += imgd.data[idx+3];
+					paletteacc[ci].n++;
+					
+					// update the indexed color array
+					arr[j+1][i+1] = ci;
+					
+				}// End of i loop
+			}// End of j loop
+			
+		}// End of Repeat clustering step options.colorquantcycles times
+		
+		return { array:arr, palette:palette };
+		
+	},// End of colorquantization()
+	
+	// Sampling a palette from imagedata
+	this.samplepalette = function( numberofcolors, imgd ){
+		var idx, palette=[];
+		for(var i=0; i<numberofcolors; i++){
+			idx = Math.floor( Math.random() * imgd.data.length / 4 ) * 4;
+			palette.push({ r:imgd.data[idx  ], g:imgd.data[idx+1], b:imgd.data[idx+2], a:imgd.data[idx+3] });
+		}
+		return palette;
+	},// End of samplepalette()
+	
+	// Deterministic sampling a palette from imagedata: rectangular grid
+	this.samplepalette2 = function( numberofcolors, imgd ){
+		var idx, palette=[], ni = Math.ceil(Math.sqrt(numberofcolors)), nj = Math.ceil(numberofcolors/ni),
+			vx = imgd.width / (ni+1), vy = imgd.height / (nj+1);
+		for(var j=0; j<nj; j++){
+			for(var i=0; i<ni; i++){
+				if(palette.length === numberofcolors){
+					break;
+				}else{
+					idx = Math.floor( ((j+1)*vy) * imgd.width + ((i+1)*vx) ) * 4;
+					palette.push( { r:imgd.data[idx], g:imgd.data[idx+1], b:imgd.data[idx+2], a:imgd.data[idx+3] } );
+				}
+			}
+		}
+		return palette;
+	},// End of samplepalette2()
+	
+	// Generating a palette with numberofcolors
+	this.generatepalette = function(numberofcolors){
+		var palette = [], rcnt, gcnt, bcnt;
+		if(numberofcolors<8){
+			
+			// Grayscale
+			var graystep = Math.floor(255/(numberofcolors-1));
+			for(var i=0; i<numberofcolors; i++){ palette.push({ r:i*graystep, g:i*graystep, b:i*graystep, a:255 }); }
+			
+		}else{
+			
+			// RGB color cube
+			var colorqnum = Math.floor(Math.pow(numberofcolors, 1/3)), // Number of points on each edge on the RGB color cube
+				colorstep = Math.floor(255/(colorqnum-1)), // distance between points
+				rndnum = numberofcolors - colorqnum*colorqnum*colorqnum; // number of random colors
+			
+			for(rcnt=0; rcnt<colorqnum; rcnt++){
+				for(gcnt=0; gcnt<colorqnum; gcnt++){
+					for(bcnt=0; bcnt<colorqnum; bcnt++){
+						palette.push( { r:rcnt*colorstep, g:gcnt*colorstep, b:bcnt*colorstep, a:255 } );
+					}// End of blue loop
+				}// End of green loop
+			}// End of red loop
+			
+			// Rest is random
+			for(rcnt=0; rcnt<rndnum; rcnt++){ palette.push({ r:Math.floor(Math.random()*255), g:Math.floor(Math.random()*255), b:Math.floor(Math.random()*255), a:Math.floor(Math.random()*255) }); }
+
+		}// End of numberofcolors check
+		
+		return palette;
+	},// End of generatepalette()
+		
+	// 2. Layer separation and edge detection
+	// Edge node types ( \u2593: this layer or 1; \u2591: not this layer or 0 )
+	// 12  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593
+	// 48  \u2591\u2591  \u2591\u2591  \u2591\u2591  \u2591\u2591  \u2591\u2593  \u2591\u2593  \u2591\u2593  \u2591\u2593  \u2593\u2591  \u2593\u2591  \u2593\u2591  \u2593\u2591  \u2593\u2593  \u2593\u2593  \u2593\u2593  \u2593\u2593
+	//     0   1   2   3   4   5   6   7   8   9   10  11  12  13  14  15
+	this.layering = function(ii){
+		// Creating layers for each indexed color in arr
+		var layers = [], val=0, ah = ii.array.length, aw = ii.array[0].length, n1,n2,n3,n4,n5,n6,n7,n8, i, j, k;
+		
+		// Create layers
+		for(k=0; k<ii.palette.length; k++){
+			layers[k] = [];
+			for(j=0; j<ah; j++){
+				layers[k][j] = [];
+				for(i=0; i<aw; i++){
+					layers[k][j][i]=0;
+				}
+			}
+		}
+		
+		// Looping through all pixels and calculating edge node type
+		for(j=1; j<ah-1; j++){
+			for(i=1; i<aw-1; i++){
+				
+				// This pixel's indexed color
+				val = ii.array[j][i];
+				
+				// Are neighbor pixel colors the same?
+				n1 = ii.array[j-1][i-1]===val ? 1 : 0;
+				n2 = ii.array[j-1][i  ]===val ? 1 : 0;
+				n3 = ii.array[j-1][i+1]===val ? 1 : 0;
+				n4 = ii.array[j  ][i-1]===val ? 1 : 0;
+				n5 = ii.array[j  ][i+1]===val ? 1 : 0;
+				n6 = ii.array[j+1][i-1]===val ? 1 : 0;
+				n7 = ii.array[j+1][i  ]===val ? 1 : 0;
+				n8 = ii.array[j+1][i+1]===val ? 1 : 0;
+				
+				// this pixel's type and looking back on previous pixels
+				layers[val][j+1][i+1] = 1 + n5 * 2 + n8 * 4 + n7 * 8 ;
+				if(!n4){ layers[val][j+1][i  ] = 0 + 2 + n7 * 4 + n6 * 8 ; }
+				if(!n2){ layers[val][j  ][i+1] = 0 + n3*2 + n5 * 4 + 8 ; }
+				if(!n1){ layers[val][j  ][i  ] = 0 + n2*2 + 4 + n4 * 8 ; }
+				
+			}// End of i loop
+		}// End of j loop
+		
+		return layers;
+	},// End of layering()
+	
+	// 2. Layer separation and edge detection
+	// Edge node types ( \u2593: this layer or 1; \u2591: not this layer or 0 )
+	// 12  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593  \u2591\u2591  \u2593\u2591  \u2591\u2593  \u2593\u2593
+	// 48  \u2591\u2591  \u2591\u2591  \u2591\u2591  \u2591\u2591  \u2591\u2593  \u2591\u2593  \u2591\u2593  \u2591\u2593  \u2593\u2591  \u2593\u2591  \u2593\u2591  \u2593\u2591  \u2593\u2593  \u2593\u2593  \u2593\u2593  \u2593\u2593
+	//     0   1   2   3   4   5   6   7   8   9   10  11  12  13  14  15
+	this.layeringstep = function(ii,cnum){
+		// Creating layers for each indexed color in arr
+		var layer = [], val=0, ah = ii.array.length, aw = ii.array[0].length, n1,n2,n3,n4,n5,n6,n7,n8, i, j, k;
+		
+		// Create layer
+		for(j=0; j<ah; j++){
+			layer[j] = [];
+			for(i=0; i<aw; i++){
+				layer[j][i]=0;
+			}
+		}
+		
+		// Looping through all pixels and calculating edge node type
+		for(j=1; j<ah; j++){
+			for(i=1; i<aw; i++){
+				layer[j][i] =
+					( ii.array[j-1][i-1]===cnum ? 1 : 0 ) +
+					( ii.array[j-1][i]===cnum ? 2 : 0 ) +
+					( ii.array[j][i-1]===cnum ? 8 : 0 ) +
+					( ii.array[j][i]===cnum ? 4 : 0 )
+				;
+			}// End of i loop
+		}// End of j loop
+			
+		return layer;
+	},// End of layeringstep()
+	
+	// Point in polygon test
+	this.pointinpoly = function( p, pa ){
+		var isin=false;
+
+		for(var i=0,j=pa.length-1; i<pa.length; j=i++){
+			isin =
+				( ((pa[i].y > p.y) !== (pa[j].y > p.y)) && (p.x < (pa[j].x - pa[i].x) * (p.y - pa[i].y) / (pa[j].y - pa[i].y) + pa[i].x) )
+				? !isin : isin;
+		}
+
+		return isin;
+	},
+	
+	// Lookup tables for pathscan
+	// pathscan_combined_lookup[ arr[py][px] ][ dir ] = [nextarrpypx, nextdir, deltapx, deltapy];
+	this.pathscan_combined_lookup = [
+		[[-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1]],// arr[py][px]===0 is invalid
+		[[ 0, 1, 0,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [ 0, 2,-1, 0]],
+		[[-1,-1,-1,-1], [-1,-1,-1,-1], [ 0, 1, 0,-1], [ 0, 0, 1, 0]],
+		[[ 0, 0, 1, 0], [-1,-1,-1,-1], [ 0, 2,-1, 0], [-1,-1,-1,-1]],
+		
+		[[-1,-1,-1,-1], [ 0, 0, 1, 0], [ 0, 3, 0, 1], [-1,-1,-1,-1]],
+		[[13, 3, 0, 1], [13, 2,-1, 0], [ 7, 1, 0,-1], [ 7, 0, 1, 0]],
+		[[-1,-1,-1,-1], [ 0, 1, 0,-1], [-1,-1,-1,-1], [ 0, 3, 0, 1]],
+		[[ 0, 3, 0, 1], [ 0, 2,-1, 0], [-1,-1,-1,-1], [-1,-1,-1,-1]],
+		
+		[[ 0, 3, 0, 1], [ 0, 2,-1, 0], [-1,-1,-1,-1], [-1,-1,-1,-1]],
+		[[-1,-1,-1,-1], [ 0, 1, 0,-1], [-1,-1,-1,-1], [ 0, 3, 0, 1]],
+		[[11, 1, 0,-1], [14, 0, 1, 0], [14, 3, 0, 1], [11, 2,-1, 0]],
+		[[-1,-1,-1,-1], [ 0, 0, 1, 0], [ 0, 3, 0, 1], [-1,-1,-1,-1]],
+		
+		[[ 0, 0, 1, 0], [-1,-1,-1,-1], [ 0, 2,-1, 0], [-1,-1,-1,-1]],
+		[[-1,-1,-1,-1], [-1,-1,-1,-1], [ 0, 1, 0,-1], [ 0, 0, 1, 0]],
+		[[ 0, 1, 0,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [ 0, 2,-1, 0]],
+		[[-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1], [-1,-1,-1,-1]]// arr[py][px]===15 is invalid
+	],
+
+	// 3. Walking through an edge node array, discarding edge node types 0 and 15 and creating paths from the rest.
+	// Walk directions (dir): 0 > ; 1 ^ ; 2 < ; 3 v 
+	this.pathscan = function( arr, pathomit ){
+		var paths=[], pacnt=0, pcnt=0, px=0, py=0, w = arr[0].length, h = arr.length,
+			dir=0, pathfinished=true, holepath=false, lookuprow;
+		
+		for(var j=0; j<h; j++){
+			for(var i=0; i<w; i++){
+				if( (arr[j][i] == 4) || ( arr[j][i] == 11) ){ // Other values are not valid
+					
+					// Init
+					px = i; py = j;
+					paths[pacnt] = {};
+					paths[pacnt].points = [];
+					paths[pacnt].boundingbox = [px,py,px,py];
+					paths[pacnt].holechildren = [];
+					pathfinished = false;
+					pcnt=0;
+					holepath = (arr[j][i]==11);
+					dir = 1;
+
+					// Path points loop
+					while(!pathfinished){
+						
+						// New path point
+						paths[pacnt].points[pcnt] = {};
+						paths[pacnt].points[pcnt].x = px-1;
+						paths[pacnt].points[pcnt].y = py-1;
+						paths[pacnt].points[pcnt].t = arr[py][px];
+						
+						// Bounding box
+						if( (px-1) < paths[pacnt].boundingbox[0] ){ paths[pacnt].boundingbox[0] = px-1; }
+						if( (px-1) > paths[pacnt].boundingbox[2] ){ paths[pacnt].boundingbox[2] = px-1; }
+						if( (py-1) < paths[pacnt].boundingbox[1] ){ paths[pacnt].boundingbox[1] = py-1; }
+						if( (py-1) > paths[pacnt].boundingbox[3] ){ paths[pacnt].boundingbox[3] = py-1; }
+						
+						// Next: look up the replacement, direction and coordinate changes = clear this cell, turn if required, walk forward
+						lookuprow = _this.pathscan_combined_lookup[ arr[py][px] ][ dir ];
+						arr[py][px] = lookuprow[0]; dir = lookuprow[1]; px += lookuprow[2]; py += lookuprow[3];
+
+						// Close path
+						if( (px-1 === paths[pacnt].points[0].x ) && ( py-1 === paths[pacnt].points[0].y ) ){
+							pathfinished = true;
+							
+							// Discarding paths shorter than pathomit
+							if( paths[pacnt].points.length < pathomit ){
+								paths.pop();
+							}else{
+							
+								paths[pacnt].isholepath = holepath ? true : false;
+								
+								// Finding the parent shape for this hole
+								if(holepath){
+									
+									var parentidx = 0, parentbbox = [-1,-1,w+1,h+1];
+									for(var parentcnt=0; parentcnt < pacnt; parentcnt++){
+										if( (!paths[parentcnt].isholepath) &&
+											_this.boundingboxincludes( paths[parentcnt].boundingbox , paths[pacnt].boundingbox ) &&
+											_this.boundingboxincludes( parentbbox , paths[parentcnt].boundingbox ) &&
+											_this.pointinpoly( paths[pacnt].points[0], paths[parentcnt].points )
+										){
+											parentidx = parentcnt;
+											parentbbox = paths[parentcnt].boundingbox;
+										}
+									}
+									
+									paths[parentidx].holechildren.push( pacnt );
+									
+								}// End of holepath parent finding
+								
+								pacnt++;
+							
+							}
+							
+						}// End of Close path
+						
+						pcnt++;
+						
+					}// End of Path points loop
+					
+				}// End of Follow path
+				
+			}// End of i loop
+		}// End of j loop
+		
+		return paths;
+	},// End of pathscan()
+	
+	this.boundingboxincludes = function( parentbbox, childbbox ){
+		return ( ( parentbbox[0] < childbbox[0] ) && ( parentbbox[1] < childbbox[1] ) && ( parentbbox[2] > childbbox[2] ) && ( parentbbox[3] > childbbox[3] ) );
+	},// End of boundingboxincludes()
+	
+	// 3. Batch pathscan
+	this.batchpathscan = function( layers, pathomit ){
+		var bpaths = [];
+		for(var k in layers){
+			if(!layers.hasOwnProperty(k)){ continue; }
+			bpaths[k] = _this.pathscan( layers[k], pathomit );
+		}
+		return bpaths;
+	},
+	
+	// 4. interpollating between path points for nodes with 8 directions ( East, SouthEast, S, SW, W, NW, N, NE )
+	this.internodes = function( paths, options ){
+		var ins = [], palen=0, nextidx=0, nextidx2=0, previdx=0, previdx2=0, pacnt, pcnt;
+		
+		// paths loop
+		for(pacnt=0; pacnt<paths.length; pacnt++){
+			
+			ins[pacnt] = {};
+			ins[pacnt].points = [];
+			ins[pacnt].boundingbox = paths[pacnt].boundingbox;
+			ins[pacnt].holechildren = paths[pacnt].holechildren;
+			ins[pacnt].isholepath = paths[pacnt].isholepath;
+			palen = paths[pacnt].points.length;
+			
+			// pathpoints loop
+			for(pcnt=0; pcnt<palen; pcnt++){
+			
+				// next and previous point indexes
+				nextidx = (pcnt+1)%palen; nextidx2 = (pcnt+2)%palen; previdx = (pcnt-1+palen)%palen; previdx2 = (pcnt-2+palen)%palen;
+				
+				// right angle enhance
+				if( options.rightangleenhance && _this.testrightangle( paths[pacnt], previdx2, previdx, pcnt, nextidx, nextidx2 ) ){
+					
+					// Fix previous direction
+					if(ins[pacnt].points.length > 0){
+						ins[pacnt].points[ ins[pacnt].points.length-1 ].linesegment = _this.getdirection(
+								ins[pacnt].points[ ins[pacnt].points.length-1 ].x,
+								ins[pacnt].points[ ins[pacnt].points.length-1 ].y,
+								paths[pacnt].points[pcnt].x,
+								paths[pacnt].points[pcnt].y
+							);
+					}
+					
+					// This corner point
+					ins[pacnt].points.push({
+						x : paths[pacnt].points[pcnt].x,
+						y : paths[pacnt].points[pcnt].y,
+						linesegment : _this.getdirection(
+								paths[pacnt].points[pcnt].x,
+								paths[pacnt].points[pcnt].y,
+								(( paths[pacnt].points[pcnt].x + paths[pacnt].points[nextidx].x ) /2),
+								(( paths[pacnt].points[pcnt].y + paths[pacnt].points[nextidx].y ) /2)
+							)
+					});
+					
+				}// End of right angle enhance
+				
+				// interpolate between two path points
+				ins[pacnt].points.push({
+					x : (( paths[pacnt].points[pcnt].x + paths[pacnt].points[nextidx].x ) /2),
+					y : (( paths[pacnt].points[pcnt].y + paths[pacnt].points[nextidx].y ) /2),
+					linesegment : _this.getdirection(
+							(( paths[pacnt].points[pcnt].x + paths[pacnt].points[nextidx].x ) /2),
+							(( paths[pacnt].points[pcnt].y + paths[pacnt].points[nextidx].y ) /2),
+							(( paths[pacnt].points[nextidx].x + paths[pacnt].points[nextidx2].x ) /2),
+							(( paths[pacnt].points[nextidx].y + paths[pacnt].points[nextidx2].y ) /2)
+						)
+				});
+				
+			}// End of pathpoints loop
+						
+		}// End of paths loop
+		
+		return ins;
+	},// End of internodes()
+	
+	this.testrightangle = function( path, idx1, idx2, idx3, idx4, idx5 ){
+		return ( (( path.points[idx3].x === path.points[idx1].x) &&
+				  ( path.points[idx3].x === path.points[idx2].x) &&
+				  ( path.points[idx3].y === path.points[idx4].y) &&
+				  ( path.points[idx3].y === path.points[idx5].y)
+				 ) ||
+				 (( path.points[idx3].y === path.points[idx1].y) &&
+				  ( path.points[idx3].y === path.points[idx2].y) &&
+				  ( path.points[idx3].x === path.points[idx4].x) &&
+				  ( path.points[idx3].x === path.points[idx5].x)
+				 )
+		);
+	},// End of testrightangle()
+	
+	this.getdirection = function( x1, y1, x2, y2 ){
+		var val = 8;
+		if(x1 < x2){
+			if     (y1 < y2){ val = 1; }// SouthEast
+			else if(y1 > y2){ val = 7; }// NE
+			else            { val = 0; }// E
+		}else if(x1 > x2){
+			if     (y1 < y2){ val = 3; }// SW
+			else if(y1 > y2){ val = 5; }// NW
+			else            { val = 4; }// W
+		}else{
+			if     (y1 < y2){ val = 2; }// S
+			else if(y1 > y2){ val = 6; }// N
+			else            { val = 8; }// center, this should not happen
+		}
+		return val;
+	},// End of getdirection()
+	
+	// 4. Batch interpollation
+	this.batchinternodes = function( bpaths, options ){
+		var binternodes = [];
+		for (var k in bpaths) {
+			if(!bpaths.hasOwnProperty(k)){ continue; }
+			binternodes[k] = _this.internodes(bpaths[k], options);
+		}
+		return binternodes;
+	},
+	
+	// 5. tracepath() : recursively trying to fit straight and quadratic spline segments on the 8 direction internode path
+	
+	// 5.1. Find sequences of points with only 2 segment types
+	// 5.2. Fit a straight line on the sequence
+	// 5.3. If the straight line fails (distance error > ltres), find the point with the biggest error
+	// 5.4. Fit a quadratic spline through errorpoint (project this to get controlpoint), then measure errors on every point in the sequence
+	// 5.5. If the spline fails (distance error > qtres), find the point with the biggest error, set splitpoint = fitting point
+	// 5.6. Split sequence and recursively apply 5.2. - 5.6. to startpoint-splitpoint and splitpoint-endpoint sequences
+	
+	this.tracepath = function( path, ltres, qtres ){
+		var pcnt=0, segtype1, segtype2, seqend, smp = {};
+		smp.segments = [];
+		smp.boundingbox = path.boundingbox;
+		smp.holechildren = path.holechildren;
+		smp.isholepath = path.isholepath;
+		
+		while(pcnt < path.points.length){
+			// 5.1. Find sequences of points with only 2 segment types
+			segtype1 = path.points[pcnt].linesegment; segtype2 = -1; seqend=pcnt+1;
+			while(
+				((path.points[seqend].linesegment === segtype1) || (path.points[seqend].linesegment === segtype2) || (segtype2 === -1))
+				&& (seqend < path.points.length-1) ){
+				
+				if((path.points[seqend].linesegment!==segtype1) && (segtype2===-1)){ segtype2 = path.points[seqend].linesegment; }
+				seqend++;
+				
+			}
+			if(seqend === path.points.length-1){ seqend = 0; }
+
+			// 5.2. - 5.6. Split sequence and recursively apply 5.2. - 5.6. to startpoint-splitpoint and splitpoint-endpoint sequences
+			smp.segments = smp.segments.concat( _this.fitseq(path, ltres, qtres, pcnt, seqend) );
+			
+			// forward pcnt;
+			if(seqend>0){ pcnt = seqend; }else{ pcnt = path.points.length; }
+			
+		}// End of pcnt loop
+		
+		return smp;
+	},// End of tracepath()
+		
+	// 5.2. - 5.6. recursively fitting a straight or quadratic line segment on this sequence of path nodes,
+	// called from tracepath()
+	this.fitseq = function( path, ltres, qtres, seqstart, seqend ){
+		// return if invalid seqend
+		if( (seqend>path.points.length) || (seqend<0) ){ return []; }
+		// variables
+		var errorpoint=seqstart, errorval=0, curvepass=true, px, py, dist2;
+		var tl = (seqend-seqstart); if(tl<0){ tl += path.points.length; }
+		var vx = (path.points[seqend].x-path.points[seqstart].x) / tl,
+			vy = (path.points[seqend].y-path.points[seqstart].y) / tl;
+		
+		// 5.2. Fit a straight line on the sequence
+		var pcnt = (seqstart+1) % path.points.length, pl;
+		while(pcnt != seqend){
+			pl = pcnt-seqstart; if(pl<0){ pl += path.points.length; }
+			px = path.points[seqstart].x + vx * pl; py = path.points[seqstart].y + vy * pl;
+			dist2 = (path.points[pcnt].x-px)*(path.points[pcnt].x-px) + (path.points[pcnt].y-py)*(path.points[pcnt].y-py);
+			if(dist2>ltres){curvepass=false;}
+			if(dist2>errorval){ errorpoint=pcnt; errorval=dist2; }
+			pcnt = (pcnt+1)%path.points.length;
+		}
+		// return straight line if fits
+		if(curvepass){ return [{ type:'L', x1:path.points[seqstart].x, y1:path.points[seqstart].y, x2:path.points[seqend].x, y2:path.points[seqend].y }]; }
+		
+		// 5.3. If the straight line fails (distance error>ltres), find the point with the biggest error
+		var fitpoint = errorpoint; curvepass = true; errorval = 0;
+		
+		// 5.4. Fit a quadratic spline through this point, measure errors on every point in the sequence
+		// helpers and projecting to get control point
+		var t=(fitpoint-seqstart)/tl, t1=(1-t)*(1-t), t2=2*(1-t)*t, t3=t*t;
+		var cpx = (t1*path.points[seqstart].x + t3*path.points[seqend].x - path.points[fitpoint].x)/-t2 ,
+			cpy = (t1*path.points[seqstart].y + t3*path.points[seqend].y - path.points[fitpoint].y)/-t2 ;
+		
+		// Check every point
+		pcnt = seqstart+1;
+		while(pcnt != seqend){
+			t=(pcnt-seqstart)/tl; t1=(1-t)*(1-t); t2=2*(1-t)*t; t3=t*t;
+			px = t1 * path.points[seqstart].x + t2 * cpx + t3 * path.points[seqend].x;
+			py = t1 * path.points[seqstart].y + t2 * cpy + t3 * path.points[seqend].y;
+			
+			dist2 = (path.points[pcnt].x-px)*(path.points[pcnt].x-px) + (path.points[pcnt].y-py)*(path.points[pcnt].y-py);
+			
+			if(dist2>qtres){curvepass=false;}
+			if(dist2>errorval){ errorpoint=pcnt; errorval=dist2; }
+			pcnt = (pcnt+1)%path.points.length;
+		}
+		// return spline if fits
+		if(curvepass){ return [{ type:'Q', x1:path.points[seqstart].x, y1:path.points[seqstart].y, x2:cpx, y2:cpy, x3:path.points[seqend].x, y3:path.points[seqend].y }]; }
+		// 5.5. If the spline fails (distance error>qtres), find the point with the biggest error
+		var splitpoint = fitpoint; // Earlier: Math.floor((fitpoint + errorpoint)/2);
+		
+		// 5.6. Split sequence and recursively apply 5.2. - 5.6. to startpoint-splitpoint and splitpoint-endpoint sequences
+		return _this.fitseq( path, ltres, qtres, seqstart, splitpoint ).concat(
+				_this.fitseq( path, ltres, qtres, splitpoint, seqend ) );
+		
+	},// End of fitseq()
+	
+	// 5. Batch tracing paths
+	this.batchtracepaths = function(internodepaths,ltres,qtres){
+		var btracedpaths = [];
+		for(var k in internodepaths){
+			if(!internodepaths.hasOwnProperty(k)){ continue; }
+			btracedpaths.push( _this.tracepath(internodepaths[k],ltres,qtres) );
+		}
+		return btracedpaths;
+	},
+	
+	// 5. Batch tracing layers
+	this.batchtracelayers = function(binternodes, ltres, qtres){
+		var btbis = [];
+		for(var k in binternodes){
+			if(!binternodes.hasOwnProperty(k)){ continue; }
+			btbis[k] = _this.batchtracepaths(binternodes[k], ltres, qtres);
+		}
+		return btbis;
+	},
+	
+	////////////////////////////////////////////////////////////
+	//
+	//  SVG Drawing functions
+	//
+	////////////////////////////////////////////////////////////
+	
+	// Rounding to given decimals https://stackoverflow.com/questions/11832914/round-to-at-most-2-decimal-places-in-javascript
+	this.roundtodec = function(val,places){ return +val.toFixed(places); },
+	
+	// Getting SVG path element string from a traced path
+	this.svgpathstring = function( tracedata, lnum, pathnum, options ){
+		
+		var layer = tracedata.layers[lnum], smp = layer[pathnum], str='', pcnt;
+		
+		// Line filter
+		if(options.linefilter && (smp.segments.length < 3)){ return str; }
+		
+		// Starting path element, desc contains layer and path number
+		str = '<path '+
+			( options.desc ? ('desc="l '+lnum+' p '+pathnum+'" ') : '' ) +
+			_this.tosvgcolorstr(tracedata.palette[lnum], options) +
+			'd="';
+		
+		// Creating non-hole path string
+		if( options.roundcoords === -1 ){
+			str += 'M '+ smp.segments[0].x1 * options.scale +' '+ smp.segments[0].y1 * options.scale +' ';
+			for(pcnt=0; pcnt<smp.segments.length; pcnt++){
+				str += smp.segments[pcnt].type +' '+ smp.segments[pcnt].x2 * options.scale +' '+ smp.segments[pcnt].y2 * options.scale +' ';
+				if(smp.segments[pcnt].hasOwnProperty('x3')){
+					str += smp.segments[pcnt].x3 * options.scale +' '+ smp.segments[pcnt].y3 * options.scale +' ';
+				}
+			}
+			str += 'Z ';
+		}else{
+			str += 'M '+ _this.roundtodec( smp.segments[0].x1 * options.scale, options.roundcoords ) +' '+ _this.roundtodec( smp.segments[0].y1 * options.scale, options.roundcoords ) +' ';
+			for(pcnt=0; pcnt<smp.segments.length; pcnt++){
+				str += smp.segments[pcnt].type +' '+ _this.roundtodec( smp.segments[pcnt].x2 * options.scale, options.roundcoords ) +' '+ _this.roundtodec( smp.segments[pcnt].y2 * options.scale, options.roundcoords ) +' ';
+				if(smp.segments[pcnt].hasOwnProperty('x3')){
+					str += _this.roundtodec( smp.segments[pcnt].x3 * options.scale, options.roundcoords ) +' '+ _this.roundtodec( smp.segments[pcnt].y3 * options.scale, options.roundcoords ) +' ';
+				}
+			}
+			str += 'Z ';
+		}// End of creating non-hole path string
+		
+		// Hole children
+		for( var hcnt=0; hcnt < smp.holechildren.length; hcnt++){
+			var hsmp = layer[ smp.holechildren[hcnt] ];
+			// Creating hole path string
+			if( options.roundcoords === -1 ){
+				
+				if(hsmp.segments[ hsmp.segments.length-1 ].hasOwnProperty('x3')){
+					str += 'M '+ hsmp.segments[ hsmp.segments.length-1 ].x3 * options.scale +' '+ hsmp.segments[ hsmp.segments.length-1 ].y3 * options.scale +' ';
+				}else{
+					str += 'M '+ hsmp.segments[ hsmp.segments.length-1 ].x2 * options.scale +' '+ hsmp.segments[ hsmp.segments.length-1 ].y2 * options.scale +' ';
+				}
+				
+				for(pcnt = hsmp.segments.length-1; pcnt >= 0; pcnt--){
+					str += hsmp.segments[pcnt].type +' ';
+					if(hsmp.segments[pcnt].hasOwnProperty('x3')){
+						str += hsmp.segments[pcnt].x2 * options.scale +' '+ hsmp.segments[pcnt].y2 * options.scale +' ';
+					}
+					
+					str += hsmp.segments[pcnt].x1 * options.scale +' '+ hsmp.segments[pcnt].y1 * options.scale +' ';
+				}
+				
+			}else{
+				
+				if(hsmp.segments[ hsmp.segments.length-1 ].hasOwnProperty('x3')){
+					str += 'M '+ _this.roundtodec( hsmp.segments[ hsmp.segments.length-1 ].x3 * options.scale ) +' '+ _this.roundtodec( hsmp.segments[ hsmp.segments.length-1 ].y3 * options.scale ) +' ';
+				}else{
+					str += 'M '+ _this.roundtodec( hsmp.segments[ hsmp.segments.length-1 ].x2 * options.scale ) +' '+ _this.roundtodec( hsmp.segments[ hsmp.segments.length-1 ].y2 * options.scale ) +' ';
+				}
+				
+				for(pcnt = hsmp.segments.length-1; pcnt >= 0; pcnt--){
+					str += hsmp.segments[pcnt].type +' ';
+					if(hsmp.segments[pcnt].hasOwnProperty('x3')){
+						str += _this.roundtodec( hsmp.segments[pcnt].x2 * options.scale ) +' '+ _this.roundtodec( hsmp.segments[pcnt].y2 * options.scale ) +' ';
+					}
+					str += _this.roundtodec( hsmp.segments[pcnt].x1 * options.scale ) +' '+ _this.roundtodec( hsmp.segments[pcnt].y1 * options.scale ) +' ';
+				}
+				
+				
+			}// End of creating hole path string
+			
+			str += 'Z '; // Close path
+			
+		}// End of holepath check
+		
+		// Closing path element
+		str += '" />';
+		
+		// Rendering control points
+		if(options.lcpr || options.qcpr){
+			for(pcnt=0; pcnt<smp.segments.length; pcnt++){
+				if( smp.segments[pcnt].hasOwnProperty('x3') && options.qcpr ){
+					str += '<circle cx="'+ smp.segments[pcnt].x2 * options.scale +'" cy="'+ smp.segments[pcnt].y2 * options.scale +'" r="'+ options.qcpr +'" fill="cyan" stroke-width="'+ options.qcpr * 0.2 +'" stroke="black" />';
+					str += '<circle cx="'+ smp.segments[pcnt].x3 * options.scale +'" cy="'+ smp.segments[pcnt].y3 * options.scale +'" r="'+ options.qcpr +'" fill="white" stroke-width="'+ options.qcpr * 0.2 +'" stroke="black" />';
+					str += '<line x1="'+ smp.segments[pcnt].x1 * options.scale +'" y1="'+ smp.segments[pcnt].y1 * options.scale +'" x2="'+ smp.segments[pcnt].x2 * options.scale +'" y2="'+ smp.segments[pcnt].y2 * options.scale +'" stroke-width="'+ options.qcpr * 0.2 +'" stroke="cyan" />';
+					str += '<line x1="'+ smp.segments[pcnt].x2 * options.scale +'" y1="'+ smp.segments[pcnt].y2 * options.scale +'" x2="'+ smp.segments[pcnt].x3 * options.scale +'" y2="'+ smp.segments[pcnt].y3 * options.scale +'" stroke-width="'+ options.qcpr * 0.2 +'" stroke="cyan" />';
+				}
+				if( (!smp.segments[pcnt].hasOwnProperty('x3')) && options.lcpr){
+					str += '<circle cx="'+ smp.segments[pcnt].x2 * options.scale +'" cy="'+ smp.segments[pcnt].y2 * options.scale +'" r="'+ options.lcpr +'" fill="white" stroke-width="'+ options.lcpr * 0.2 +'" stroke="black" />';
+				}
+			}
+			
+			// Hole children control points
+			for( var hcnt=0; hcnt < smp.holechildren.length; hcnt++){
+				var hsmp = layer[ smp.holechildren[hcnt] ];
+				for(pcnt=0; pcnt<hsmp.segments.length; pcnt++){
+					if( hsmp.segments[pcnt].hasOwnProperty('x3') && options.qcpr ){
+						str += '<circle cx="'+ hsmp.segments[pcnt].x2 * options.scale +'" cy="'+ hsmp.segments[pcnt].y2 * options.scale +'" r="'+ options.qcpr +'" fill="cyan" stroke-width="'+ options.qcpr * 0.2 +'" stroke="black" />';
+						str += '<circle cx="'+ hsmp.segments[pcnt].x3 * options.scale +'" cy="'+ hsmp.segments[pcnt].y3 * options.scale +'" r="'+ options.qcpr +'" fill="white" stroke-width="'+ options.qcpr * 0.2 +'" stroke="black" />';
+						str += '<line x1="'+ hsmp.segments[pcnt].x1 * options.scale +'" y1="'+ hsmp.segments[pcnt].y1 * options.scale +'" x2="'+ hsmp.segments[pcnt].x2 * options.scale +'" y2="'+ hsmp.segments[pcnt].y2 * options.scale +'" stroke-width="'+ options.qcpr * 0.2 +'" stroke="cyan" />';
+						str += '<line x1="'+ hsmp.segments[pcnt].x2 * options.scale +'" y1="'+ hsmp.segments[pcnt].y2 * options.scale +'" x2="'+ hsmp.segments[pcnt].x3 * options.scale +'" y2="'+ hsmp.segments[pcnt].y3 * options.scale +'" stroke-width="'+ options.qcpr * 0.2 +'" stroke="cyan" />';
+					}
+					if( (!hsmp.segments[pcnt].hasOwnProperty('x3')) && options.lcpr){
+						str += '<circle cx="'+ hsmp.segments[pcnt].x2 * options.scale +'" cy="'+ hsmp.segments[pcnt].y2 * options.scale +'" r="'+ options.lcpr +'" fill="white" stroke-width="'+ options.lcpr * 0.2 +'" stroke="black" />';
+					}
+				}
+			}
+		}// End of Rendering control points
+			
+		return str;
+		
+	},// End of svgpathstring()
+	
+	// Converting tracedata to an SVG string
+	this.getsvgstring = function( tracedata, options ){
+		
+		options = _this.checkoptions(options);
+		
+		var w = tracedata.width * options.scale, h = tracedata.height * options.scale;
+		
+		// SVG start
+		var svgstr = '<svg ' + (options.viewbox ? ('viewBox="0 0 '+w+' '+h+'" ') : ('width="'+w+'" height="'+h+'" ')) +
+			'version="1.1" xmlns="http://www.w3.org/2000/svg" desc="Created with imagetracer.js version '+_this.versionnumber+'" >';
+
+		// Drawing: Layers and Paths loops
+		for(var lcnt=0; lcnt < tracedata.layers.length; lcnt++){
+			for(var pcnt=0; pcnt < tracedata.layers[lcnt].length; pcnt++){
+				
+				// Adding SVG <path> string
+				if( !tracedata.layers[lcnt][pcnt].isholepath ){
+					svgstr += _this.svgpathstring( tracedata, lcnt, pcnt, options );
+				}
+					
+			}// End of paths loop
+		}// End of layers loop
+		
+		// SVG End
+		svgstr+='</svg>';
+		
+		return svgstr;
+		
+	},// End of getsvgstring()
+	
+	// Comparator for numeric Array.sort
+	this.compareNumbers = function(a,b){ return a - b; },
+	
+	// Convert color object to rgba string
+	this.torgbastr = function(c){ return 'rgba('+c.r+','+c.g+','+c.b+','+c.a+')'; },
+	
+	// Convert color object to SVG color string
+	this.tosvgcolorstr = function(c, options){
+		return 'fill="rgb('+c.r+','+c.g+','+c.b+')" stroke="rgb('+c.r+','+c.g+','+c.b+')" stroke-width="'+options.strokewidth+'" opacity="'+c.a/255.0+'" ';
+	},
+	
+	// Helper function: Appending an <svg> element to a container from an svgstring
+	this.appendSVGString = function(svgstr,parentid){
+		var div;
+		if(parentid){
+			div = document.getElementById(parentid);
+			if(!div){
+				div = document.createElement('div');
+				div.id = parentid;
+				document.body.appendChild(div);
+			}
+		}else{
+			div = document.createElement('div');
+			document.body.appendChild(div);
+		}
+		div.innerHTML += svgstr;
+	},
+	
+	////////////////////////////////////////////////////////////
+	//
+	//  Canvas functions
+	//
+	////////////////////////////////////////////////////////////
+	
+	// Gaussian kernels for blur
+	this.gks = [ [0.27901,0.44198,0.27901], [0.135336,0.228569,0.272192,0.228569,0.135336], [0.086776,0.136394,0.178908,0.195843,0.178908,0.136394,0.086776],
+	             [0.063327,0.093095,0.122589,0.144599,0.152781,0.144599,0.122589,0.093095,0.063327], [0.049692,0.069304,0.089767,0.107988,0.120651,0.125194,0.120651,0.107988,0.089767,0.069304,0.049692] ],
+	
+	// Selective Gaussian blur for preprocessing
+	this.blur = function(imgd,radius,delta){
+		var i,j,k,d,idx,racc,gacc,bacc,aacc,wacc;
+		
+		// new ImageData
+		var imgd2 = { width:imgd.width, height:imgd.height, data:[] };
+		
+		// radius and delta limits, this kernel
+		radius = Math.floor(radius); if(radius<1){ return imgd; } if(radius>5){ radius = 5; } delta = Math.abs( delta ); if(delta>1024){ delta = 1024; }
+		var thisgk = _this.gks[radius-1];
+		
+		// loop through all pixels, horizontal blur
+		for( j=0; j < imgd.height; j++ ){
+			for( i=0; i < imgd.width; i++ ){
+
+				racc = 0; gacc = 0; bacc = 0; aacc = 0; wacc = 0;
+				// gauss kernel loop
+				for( k = -radius; k < radius+1; k++){
+					// add weighted color values
+					if( (i+k > 0) && (i+k < imgd.width) ){
+						idx = (j*imgd.width+i+k)*4;
+						racc += imgd.data[idx  ] * thisgk[k+radius];
+						gacc += imgd.data[idx+1] * thisgk[k+radius];
+						bacc += imgd.data[idx+2] * thisgk[k+radius];
+						aacc += imgd.data[idx+3] * thisgk[k+radius];
+						wacc += thisgk[k+radius];
+					}
+				}
+				// The new pixel
+				idx = (j*imgd.width+i)*4;
+				imgd2.data[idx  ] = Math.floor(racc / wacc);
+				imgd2.data[idx+1] = Math.floor(gacc / wacc);
+				imgd2.data[idx+2] = Math.floor(bacc / wacc);
+				imgd2.data[idx+3] = Math.floor(aacc / wacc);
+				
+			}// End of width loop
+		}// End of horizontal blur
+		
+		// copying the half blurred imgd2
+		var himgd = new Uint8ClampedArray(imgd2.data);
+		
+		// loop through all pixels, vertical blur
+		for( j=0; j < imgd.height; j++ ){
+			for( i=0; i < imgd.width; i++ ){
+
+				racc = 0; gacc = 0; bacc = 0; aacc = 0; wacc = 0;
+				// gauss kernel loop
+				for( k = -radius; k < radius+1; k++){
+					// add weighted color values
+					if( (j+k > 0) && (j+k < imgd.height) ){
+						idx = ((j+k)*imgd.width+i)*4;
+						racc += himgd[idx  ] * thisgk[k+radius];
+						gacc += himgd[idx+1] * thisgk[k+radius];
+						bacc += himgd[idx+2] * thisgk[k+radius];
+						aacc += himgd[idx+3] * thisgk[k+radius];
+						wacc += thisgk[k+radius];
+					}
+				}
+				// The new pixel
+				idx = (j*imgd.width+i)*4;
+				imgd2.data[idx  ] = Math.floor(racc / wacc);
+				imgd2.data[idx+1] = Math.floor(gacc / wacc);
+				imgd2.data[idx+2] = Math.floor(bacc / wacc);
+				imgd2.data[idx+3] = Math.floor(aacc / wacc);
+				
+			}// End of width loop
+		}// End of vertical blur
+		
+		// Selective blur: loop through all pixels
+		for( j=0; j < imgd.height; j++ ){
+			for( i=0; i < imgd.width; i++ ){
+				
+				idx = (j*imgd.width+i)*4;
+				// d is the difference between the blurred and the original pixel
+				d = Math.abs(imgd2.data[idx  ] - imgd.data[idx  ]) + Math.abs(imgd2.data[idx+1] - imgd.data[idx+1]) +
+					Math.abs(imgd2.data[idx+2] - imgd.data[idx+2]) + Math.abs(imgd2.data[idx+3] - imgd.data[idx+3]);
+				// selective blur: if d>delta, put the original pixel back
+				if(d>delta){
+					imgd2.data[idx  ] = imgd.data[idx  ];
+					imgd2.data[idx+1] = imgd.data[idx+1];
+					imgd2.data[idx+2] = imgd.data[idx+2];
+					imgd2.data[idx+3] = imgd.data[idx+3];
+				}
+			}
+		}// End of Selective blur
+		
+		return imgd2;
+		
+	},// End of blur()
+	
+	// Helper function: loading an image from a URL, then executing callback with canvas as argument
+	this.loadImage = function(url,callback,options){
+		var img = new Image();
+		if(options && options.corsenabled){ img.crossOrigin = 'Anonymous'; }
+		img.onload = function(){
+			var canvas = document.createElement('canvas');
+			canvas.width = img.width;
+			canvas.height = img.height;
+			var context = canvas.getContext('2d');
+			context.drawImage(img,0,0);
+			callback(canvas);
+		};
+		img.src = url;
+	},
+	
+	// Helper function: getting ImageData from a canvas
+	this.getImgdata = function(canvas){
+		var context = canvas.getContext('2d');
+		return context.getImageData(0,0,canvas.width,canvas.height);
+	},
+	
+	// Special palette to use with drawlayers()
+	this.specpalette = [
+		{r:0,g:0,b:0,a:255}, {r:128,g:128,b:128,a:255}, {r:0,g:0,b:128,a:255}, {r:64,g:64,b:128,a:255},
+		{r:192,g:192,b:192,a:255}, {r:255,g:255,b:255,a:255}, {r:128,g:128,b:192,a:255}, {r:0,g:0,b:192,a:255},
+		{r:128,g:0,b:0,a:255}, {r:128,g:64,b:64,a:255}, {r:128,g:0,b:128,a:255}, {r:168,g:168,b:168,a:255},
+		{r:192,g:128,b:128,a:255}, {r:192,g:0,b:0,a:255}, {r:255,g:255,b:255,a:255}, {r:0,g:128,b:0,a:255}
+	],
+	
+	// Helper function: Drawing all edge node layers into a container
+	this.drawLayers = function(layers,palette,scale,parentid){
+		scale = scale||1;
+		var w,h,i,j,k;
+		
+		// Preparing container
+		var div;
+		if(parentid){
+			div = document.getElementById(parentid);
+			if(!div){
+				div = document.createElement('div');
+				div.id = parentid;
+				document.body.appendChild(div);
+			}
+		}else{
+			div = document.createElement('div');
+			document.body.appendChild(div);
+		}
+		
+		// Layers loop
+		for (k in layers) {
+			if(!layers.hasOwnProperty(k)){ continue; }
+			
+			// width, height
+			w=layers[k][0].length; h=layers[k].length;
+			
+			// Creating new canvas for every layer
+			var canvas = document.createElement('canvas'); canvas.width=w*scale; canvas.height=h*scale;
+			var context = canvas.getContext('2d');
+			
+			// Drawing
+			for(j=0; j<h; j++){
+				for(i=0; i<w; i++){
+					context.fillStyle = _this.torgbastr(palette[ layers[k][j][i]%palette.length ]);
+					context.fillRect(i*scale,j*scale,scale,scale);
+				}
+			}
+			
+			// Appending canvas to container
+			div.appendChild(canvas);
+		}// End of Layers loop
+	}// End of drawlayers
+	
+	;// End of function list
+	
+}// End of ImageTracer object
+
+// export as AMD module / Node module / browser or worker variable
+if(typeof define === 'function' && define.amd){
+	define(function() { return new ImageTracer(); });
+}else if(typeof module !== 'undefined'){
+	module.exports = new ImageTracer();
+}else if(typeof self !== 'undefined'){
+	self.ImageTracer = new ImageTracer();
+}else window.ImageTracer = new ImageTracer();
+
+})();
+</script>
 <script>
 (function(){
 "use strict";
@@ -8884,11 +10120,110 @@ function vBizHub(arg){psEnsure();const fb=typeof fbpOfferTxt==="function"?fbpOff
       ${card("studio","edit","Design Studio","Make ads, business cards and apparel right on the site with templates, stickers, QR codes and your own brand kit. Free to use.","Free",`<a class="btn btn-dark" href="#design-studio--ad">Design an ad</a>`)}
       ${card("cards","user","Business cards","Full-color cards with your logo and a QR code to your website. Printed locally and shipped or ready for pickup.",`${psMoney(PSHOP.c250)} for 250`,`<a class="btn btn-dark" href="#design-studio--card">Design your cards</a>`)}
       ${card("wear","store","Shirts, hoodies, hats & beanies","Put your business on T-shirts, hoodies, hats and beanies for your team or to sell. Printed locally.",`From ${psMoney(Math.min(PSHOP.tee,PSHOP.hoodie,PSHOP.hat,PSHOP.beanie))}`,`<a class="btn btn-dark" href="#design-studio--wear">Design apparel</a>`)}
+      ${card("vector","grid","Vector converter","Turn a JPG, PNG or PDF logo into a clean vector file (SVG, or DXF for laser cutters) that stays sharp at any size.","Free",`<a class="btn btn-dark" href="#vectorize">Convert a logo</a>`)}
       ${card("sell","tag","Sell your products","Post what you sell in Classifieds or the Shop, and get more eyes on it with featured listings and bumps.","",`<button class="btn btn-dark" data-post>Post a listing</button><a class="btn btn-ghost" href="#sell-faster">Sell faster</a>`)}
       ${card("power","star","Power Seller","For busy sellers: featured listings, free bumps and a free banner week every month.","",`<a class="btn btn-dark" href="#dashboard" data-tab="power">See the plan</a>`)}
     </div>
     <p class="meta hub-note">Business cards and apparel are made by our local production partner. We check every design before it's printed.</p>
   </div>`}
+/* ---------- Vector converter: JPG, PNG or PDF in, SVG (and DXF for laser cutters) out ----------
+   Tracing uses ImageTracer (public domain, bundled). PDFs are opened with Mozilla's PDF.js, loaded from cdnjs only when needed.
+   Everything runs in the visitor's browser; nothing is uploaded. */
+const VC={src:null,name:"",mode:"logo",colors:6,thr:128,smooth:2,specks:8,bg:true,max:1000,out:null,busy:false,pdf:null,page:1,pages:1};
+let VC_PENDING=null,vcT=0;
+const PDFJS="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+function vcScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("Couldn't load the PDF reader."));document.head.appendChild(s)})}
+async function vcPdfLib(){if(!window.pdfjsLib){await vcScript(PDFJS+"pdf.min.js");window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js"}return window.pdfjsLib}
+async function vcPdfPage(n){const page=await VC.pdf.getPage(n),v=page.getViewport({scale:1}),sc=Math.min(4,2400/Math.max(v.width,v.height)),vp=page.getViewport({scale:sc}),cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+  const c=cv.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,cv.width,cv.height);await page.render({canvasContext:c,viewport:vp}).promise;return cv}
+async function vcOpen(f){const err=$("#vcErr");if(err)err.hidden=true;
+  try{if(!f)return;if(f.size>25*1024*1024)throw new Error("That file is over 25 MB. Try a smaller one.");VC.name=f.name.replace(/\.[^.]+$/,"")||"vector";VC.pdf=null;VC.page=1;VC.pages=1;
+    if(f.type==="application/pdf"||/\.pdf$/i.test(f.name)){vcBusy("Opening your PDF\u2026");const lib=await vcPdfLib();VC.pdf=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;VC.pages=VC.pdf.numPages;VC.src=await vcPdfPage(1);VC.bg=true}
+    else if(/^image\//.test(f.type)){const u=URL.createObjectURL(f),im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("That picture couldn't be opened. Try a JPG or PNG."));i.src=u});
+      const sc=Math.min(1,3000/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*sc);cv.height=Math.round(im.naturalHeight*sc);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);VC.src=cv}
+    else throw new Error("Upload a JPG, PNG or PDF.");
+    VC.out=null;vcPaint();vcQueue(10)}
+  catch(x){VC.busy=false;vcPaint();const e=$("#vcErr");if(e){e.textContent=(x&&x.message)||"That file couldn't be opened.";e.hidden=false}}}
+function vcBusy(t){VC.busy=t;const b=$("#vcBusy");if(b){b.textContent=t;b.hidden=!t}}
+/* pick the palette: well-separated main colors first (so red and yellow never blend into orange), then refine with k-means */
+function vcPalette(p,k){const S=[],step=Math.max(1,Math.floor(p.length/4/30000)),hist=new Map();let clear=0;
+  for(let i=0;i<p.length;i+=4*step){if(p[i+3]<128){clear++;continue}const c=[p[i],p[i+1],p[i+2]];S.push(c);const key=(c[0]>>4)<<8|(c[1]>>4)<<4|c[2]>>4,h=hist.get(key);if(h){h.n++;h.r+=c[0];h.g+=c[1];h.b+=c[2]}else hist.set(key,{n:1,r:c[0],g:c[1],b:c[2]})}
+  if(!S.length)return [{r:0,g:0,b:0,a:255}];
+  const min=Math.max(2,S.length*.002),cand=[...hist.values()].filter(h=>h.n>=min).map(h=>({c:[h.r/h.n,h.g/h.n,h.b/h.n],n:h.n})).sort((a,b)=>b.n-a.n),d2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+  let C=cand.length?[cand[0].c]:[S[0]];
+  while(C.length<k&&C.length<cand.length){let best=null,bd=-1;for(const h of cand){const d=Math.min(...C.map(c=>d2(c,h.c)))*Math.sqrt(h.n);if(d>bd){bd=d;best=h}}if(!best||bd<=0)break;C.push(best.c)}
+  for(let it=0;it<8;it++){const acc=C.map(()=>[0,0,0,0]);for(const s of S){let j=0,bd=1e12;for(let q=0;q<C.length;q++){const d=d2(s,C[q]);if(d<bd){bd=d;j=q}}const a=acc[j];a[0]+=s[0];a[1]+=s[1];a[2]+=s[2];a[3]++}
+    C=acc.filter(a=>a[3]).map(a=>[a[0]/a[3],a[1]/a[3],a[2]/a[3]])}
+  const out=C.map(c=>({r:Math.round(c[0]),g:Math.round(c[1]),b:Math.round(c[2]),a:255}));if(clear>S.length*.01)out.push({r:255,g:255,b:255,a:0});return out}
+/* trace with the current settings */
+function vcRun(){if(!VC.src||typeof ImageTracer==="undefined")return;const t0=performance.now(),S=VC.src,sc=Math.min(1,VC.max/Math.max(S.width,S.height)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(S.width*sc));cv.height=Math.max(1,Math.round(S.height*sc));
+  const c=cv.getContext("2d");c.drawImage(S,0,0,cv.width,cv.height);const imgd=c.getImageData(0,0,cv.width,cv.height),p=imgd.data,W=cv.width,H=cv.height;
+  const bw=VC.mode==="bw",photo=VC.mode==="photo",sm=[0,.5,1,2,4,8][VC.smooth]||1;
+  if(bw)for(let i=0;i<p.length;i+=4){const a=p[i+3]/255,l=(.299*p[i]+.587*p[i+1]+.114*p[i+2])*a+255*(1-a),v=l<VC.thr?0:255;p[i]=p[i+1]=p[i+2]=v;p[i+3]=255}
+  const opt={ltres:sm,qtres:sm,pathomit:VC.specks,rightangleenhance:!photo,colorsampling:2,numberofcolors:bw?2:Math.max(2,Math.min(24,VC.colors)),mincolorratio:0,colorquantcycles:bw?1:3,layering:0,strokewidth:bw?0:1,linefilter:false,scale:1,roundcoords:1,viewbox:true,desc:false,lcpr:0,qcpr:0,blurradius:photo?2:0,blurdelta:20};
+  opt.pal=bw?[{r:0,g:0,b:0,a:255},{r:255,g:255,b:255,a:255}]:vcPalette(p,opt.numberofcolors);opt.numberofcolors=opt.pal.length;
+  const td=ImageTracer.imagedataToTracedata(imgd,opt),skip=new Set();
+  td.palette.forEach((c,i)=>{if(c.a<40)skip.add(i)});
+  if(VC.bg){if(bw)skip.add(1);else{const cnt={},near=(r,g,b,a)=>{let k=0,d=1e9;td.palette.forEach((c,i)=>{const e=Math.abs(c.r-r)+Math.abs(c.g-g)+Math.abs(c.b-b)+Math.abs(c.a-a);if(e<d){d=e;k=i}});return k};
+    for(let x=0;x<W;x+=Math.max(1,Math.floor(W/40)))[0,H-1].forEach(y=>{const i=(y*W+x)*4,k=near(p[i],p[i+1],p[i+2],p[i+3]);cnt[k]=(cnt[k]||0)+1});
+    for(let y=0;y<H;y+=Math.max(1,Math.floor(H/40)))[0,W-1].forEach(x=>{const i=(y*W+x)*4,k=near(p[i],p[i+1],p[i+2],p[i+3]);cnt[k]=(cnt[k]||0)+1});
+    const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];if(top)skip.add(+top[0])}}
+  const t2=Object.assign({},td,{layers:td.layers.map((L,i)=>skip.has(i)?[]:L)});
+  let svg=ImageTracer.getsvgstring(t2,opt).replace(/ desc="Created with imagetracer\.js[^"]*"/,"").replace("<svg ",`<svg width="${W}" height="${H}" `);
+  const paths=t2.layers.reduce((a,L)=>a+L.filter(x=>!x.isholepath).length,0),cols=t2.layers.filter(L=>L.length).length;
+  VC.out={svg,td:t2,W,H,paths,cols,ms:Math.round(performance.now()-t0),kb:Math.round(svg.length/1024)}}
+function vcQueue(d){clearTimeout(vcT);vcT=setTimeout(()=>{if(!VC.src)return;vcBusy("Converting\u2026");setTimeout(()=>{try{vcRun()}catch(x){VC.out=null}vcBusy("");vcPaint()},30)},d==null?350:d)}
+/* DXF (R12) for laser cutters and CNC: every shape, holes included, as closed polylines in millimeters */
+function vcDXF(o){const s=25.4/96,H=o.H,f=v=>v.toFixed(3);let out="0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+  o.td.layers.forEach((L,li)=>{const c=o.td.palette[li],ly="COLOR_"+(li+1);L.forEach(pth=>{const pts=[];pth.segments.forEach((g,i)=>{if(i===0)pts.push([g.x1,g.y1]);if(g.type==="L")pts.push([g.x2,g.y2]);else for(let k=1;k<=6;k++){const t=k/6,a=(1-t)*(1-t),b=2*(1-t)*t,cc=t*t;pts.push([a*g.x1+b*g.x2+cc*g.x3,a*g.y1+b*g.y2+cc*g.y3])}});
+    if(pts.length<3)return;out+=`0\nPOLYLINE\n8\n${ly}\n66\n1\n70\n1\n`+pts.map(([x,y])=>`0\nVERTEX\n8\n${ly}\n10\n${f(x*s)}\n20\n${f((H-y)*s)}\n`).join("")+`0\nSEQEND\n8\n${ly}\n`})});
+  return out+"0\nENDSEC\n0\nEOF\n"}
+function vcSave(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+const vcUrl=svg=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+async function vcPng(){const o=VC.out,im=await asImg(vcUrl(o.svg)),sc=Math.max(1,Math.min(4,2400/Math.max(o.W,o.H))),cv=document.createElement("canvas");cv.width=Math.round(o.W*sc);cv.height=Math.round(o.H*sc);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);return asBlob(cv,"image/png")}
+function vcInsert(tries){if(!VC_PENDING)return;if((typeof asLoading!=="undefined"&&asLoading||!DST)&&(tries||0)<30){setTimeout(()=>vcInsert((tries||0)+1),120);return}if(!DST)return;
+  const v=VC_PENDING;VC_PENDING=null;asPush();const id=asPutImg({src:v.src,w:v.w,h:v.h});asAddImgEl(id,v.w,v.h,true);asChanged();toast("Your vector is on the design. Drag it into place.")}
+/* the page */
+function vVector(){const o=VC.out,mode=(k,l)=>`<button class="${VC.mode===k?"on":""}" data-vcmode="${k}">${l}</button>`,rng=(k,l,min,max,v,hint)=>`<div class="fld as-rng"><label>${l} <output>${hint||v}</output></label><input type="range" min="${min}" max="${max}" value="${v}" data-vc="${k}"></div>`;
+  return `<section class="page-head ph-advertise"><div class="wrap"><div><div class="crumbs"><a href="#home">Home</a> / <a href="#biz-hub">Business</a> / Vector converter</div><h1>Vector converter</h1><p>Turn a JPG, PNG or PDF logo into a crisp vector file you can resize to any size, for signs, shirts, stickers, cutters and laser engravers. Free.</p></div></div></section>
+  <div class="wrap wide section vc">
+    <div class="vc-grid">
+      <aside class="panel vc-side">
+        <label class="drop vc-drop" for="vcFile">${ico("upload","i","width:26px;height:26px")}<b>${VC.src?"Choose a different file":"Drop a file here or tap to choose"}</b><span class="meta">JPG, PNG, WebP or PDF up to 25 MB</span><input id="vcFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.pdf" hidden></label>
+        <p class="meta" id="vcErr" style="color:var(--bad);margin:8px 0 0" hidden></p>
+        ${VC.pdf&&VC.pages>1?`<div class="fld" style="margin-top:12px"><label for="vcPage">PDF page</label><select id="vcPage">${Array.from({length:Math.min(VC.pages,50)},(_,i)=>`<option value="${i+1}" ${VC.page===i+1?"selected":""}>Page ${i+1}</option>`).join("")}</select></div>`:""}
+        <h3 style="margin:16px 0 8px">Style</h3><div class="as-seg">${mode("logo","Logo")}${mode("bw","Black & white")}${mode("photo","Detailed")}</div>
+        <p class="meta" style="margin:-4px 0 12px">${VC.mode==="bw"?"One color. Best for laser engraving, vinyl cutting, stamps and embroidery outlines.":VC.mode==="photo"?"More colors and softer shapes. Photos come out with a poster look.":"A few flat colors with sharp edges. Best for logos, icons and text."}</p>
+        ${VC.mode==="bw"?rng("thr","Darkness cut-off",20,235,VC.thr):rng("colors","Colors",2,VC.mode==="photo"?24:16,VC.colors)}
+        ${rng("smooth","Smoothness",1,5,VC.smooth,["","Sharp","Balanced","Smooth","Smoother","Smoothest"][VC.smooth])}
+        ${rng("specks","Remove specks",0,40,VC.specks)}
+        <div class="fld"><label for="vcMax">Detail</label><select id="vcMax">${[[600,"Normal (fastest)"],[1000,"High"],[1600,"Very high (slower)"]].map(([v,l])=>`<option value="${v}" ${VC.max===v?"selected":""}>${l}</option>`).join("")}</select></div>
+        <label class="as-chk"><input type="checkbox" id="vcBg" ${VC.bg?"checked":""}> Remove the background</label>
+      </aside>
+      <div class="vc-main">
+        <div class="vc-views"><figure class="panel"><figcaption>Original</figcaption><div class="vc-box">${VC.src?`<img src="${VC.src.toDataURL("image/jpeg",.85)}" alt="Your original">`:`<span class="meta">Your file shows here</span>`}</div></figure>
+          <figure class="panel"><figcaption>Vector</figcaption><div class="vc-box vc-check">${o?`<img src="${vcUrl(o.svg)}" alt="Vector result">`:`<span class="meta">${VC.src?"Converting\u2026":"Your vector shows here"}</span>`}<span class="vc-busy" id="vcBusy" ${VC.busy?"":"hidden"}>${esc(VC.busy||"")}</span></div></figure></div>
+        ${o?`<p class="meta" id="vcStats" style="margin:10px 0 0">${o.cols} color${o.cols===1?"":"s"} \u00B7 ${o.paths} shapes \u00B7 ${o.kb} KB \u00B7 ${o.W} \u00D7 ${o.H}</p>`:""}<div class="vc-acts">${o?`<button class="btn btn-dark" data-vcdl="svg">${ico("down","i","width:16px;height:16px")} Download SVG</button><button class="btn btn-ghost" data-vcdl="dxf">${ico("down","i","width:16px;height:16px")} DXF for laser cutters</button><button class="btn btn-ghost" data-vcdl="png">${ico("down","i","width:16px;height:16px")} PNG, see-through</button><button class="btn btn-ghost" data-vcuse>${ico("edit","i","width:16px;height:16px")} Use in Design Studio</button>`:""}</div>
+        <p class="meta vc-tip">SVG opens in Illustrator, Inkscape, Canva, Cricut Design Space, Silhouette Studio and LightBurn. Your file never leaves your device. Works best with logos, drawings and text; zoom in to check small details before you print or cut.</p>
+      </div></div></div>`}
+function vcPaint(){if((location.hash||"").slice(1)!=="vectorize")return;const y=scrollY;app.innerHTML=vVector();scrollTo(0,y)}
+document.addEventListener("change",e=>{const t=e.target;if(!t.closest||!t.closest(".vc"))return;
+  if(t.id==="vcFile"){const f=t.files&&t.files[0];t.value="";if(f)vcOpen(f);return}
+  if(t.id==="vcPage"){VC.page=+t.value;vcBusy("Opening page "+VC.page+"\u2026");vcPdfPage(VC.page).then(cv=>{VC.src=cv;VC.out=null;vcPaint();vcQueue(10)});return}
+  if(t.id==="vcMax"){VC.max=+t.value;vcQueue(10);return}
+  if(t.id==="vcBg"){VC.bg=t.checked;vcQueue(10);return}
+  if(t.dataset.vc){VC[t.dataset.vc]=+t.value;vcQueue(10)}});
+document.addEventListener("input",e=>{const t=e.target;if(!t.closest||!t.closest(".vc")||!t.dataset.vc)return;VC[t.dataset.vc]=+t.value;const o=t.closest(".as-rng")?.querySelector("output");if(o)o.textContent=t.dataset.vc==="smooth"?["","Sharp","Balanced","Smooth","Smoother","Smoothest"][+t.value]:t.value});
+document.addEventListener("dragover",e=>{if(e.target.closest&&e.target.closest(".vc-drop"))e.preventDefault()});
+document.addEventListener("drop",e=>{const d=e.target.closest&&e.target.closest(".vc-drop");if(!d)return;e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)vcOpen(f)});
+document.addEventListener("click",async e=>{const t=e.target;if(!t.closest)return;
+  const m=t.closest("[data-vcmode]");if(m){VC.mode=m.dataset.vcmode;if(VC.mode==="photo"&&VC.colors<12)VC.colors=12;if(VC.mode==="logo"&&VC.colors>8)VC.colors=6;vcPaint();vcQueue(10);return}
+  const d=t.closest("[data-vcdl]");if(d&&VC.out){const k=d.dataset.vcdl,n=(VC.name||"vector").replace(/[^\w-]+/g,"-").slice(0,40);
+    if(k==="svg")vcSave(new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n`+VC.out.svg],{type:"image/svg+xml"}),n+".svg");
+    else if(k==="dxf")vcSave(new Blob([vcDXF(VC.out)],{type:"application/dxf"}),n+".dxf");
+    else{const b=await vcPng();if(b)vcSave(b,n+".png")}return}
+  if(t.closest("[data-vcuse]")&&VC.out){VC_PENDING={src:vcUrl(VC.out.svg),w:VC.out.W,h:VC.out.H};location.hash="#design-studio"}});
+
 /* ---------- router ---------- */
 function route(){
   if(PPOP){const pp=PPOP;PPOP=null;if((location.hash||"#home")===pp.prev&&$(".pmod")){closeModal();return}}
@@ -8900,7 +10235,7 @@ function route(){
   if(v==="site"){app.innerHTML=vSite(arg);$$(".nav a[data-v]").forEach(a=>a.classList.toggle("on",a.dataset.v==="businesses"));setNav(false);renderSlots();updateBadges();if(!route._keep)window.scrollTo(0,0);route._keep=false;return}
   if(v==="biz"){app.innerHTML=vBizDetail(arg);$$(".nav a[data-v]").forEach(a=>a.classList.toggle("on",a.dataset.v==="businesses"));setNav(false);renderSlots();updateBadges();if(!route._keep)window.scrollTo(0,0);route._keep=false;return}
   if(v==="listing"){const l=byId(arg);if(l){app.innerHTML=vCat(l.cat);$$(".nav a[data-v]").forEach(a=>a.classList.remove("on"));renderSlots();setNav(false);updateBadges();window.scrollTo(0,0);detail(l.id);return}v="home"}
-  if(!["home","businesses","dashboard","news","weather","search","advertise","design-studio","biz-hub","admin-print","admin-ads","admin-users","admin-approvals","admin-media","admin-orders","admin-inbox","admin-posts","admin-share","rules","cart","checkout","order","gallery","social","group","post","shop","bump-info","sell-faster","about","promos","import","reviews",...Object.keys(CATS)].includes(v))v="home";
+  if(!["home","businesses","dashboard","news","weather","search","advertise","design-studio","biz-hub","vectorize","admin-print","admin-ads","admin-users","admin-approvals","admin-media","admin-orders","admin-inbox","admin-posts","admin-share","rules","cart","checkout","order","gallery","social","group","post","shop","bump-info","sell-faster","about","promos","import","reviews",...Object.keys(CATS)].includes(v))v="home";
   if(v==="home")app.innerHTML=vHome();
   else if(CATS[v])app.innerHTML=vCat(v);
   else if(v==="businesses")app.innerHTML=vBiz();
@@ -8909,7 +10244,8 @@ function route(){
   else if(v==="weather"){app.innerHTML=vWeather();startWx();startRadar()}
   else if(v==="search")app.innerHTML=vSearch(lastQ.q,lastQ.cat);
   else if(v==="advertise"){app.innerHTML=vAdvertise();fillMyOrders()}
-  else if(v==="design-studio"){if(arg&&DS_FAMS.some(x=>x[0]===arg)){const want=DS_FAMS.find(x=>x[0]===arg)[3];if(!DST)asWant=want;else if(dsFam(DST.size)!==arg){asSaveNow();DST=asFresh(want);if(arg!=="ad")dsFillLogos(DST)}}app.innerHTML=vAdStudio();asRenderStage();asRenderProps()}
+  else if(v==="design-studio"){if(arg&&DS_FAMS.some(x=>x[0]===arg)){const want=DS_FAMS.find(x=>x[0]===arg)[3];if(!DST)asWant=want;else if(dsFam(DST.size)!==arg){asSaveNow();DST=asFresh(want);if(arg!=="ad")dsFillLogos(DST)}}app.innerHTML=vAdStudio();asRenderStage();asRenderProps();if(typeof VC_PENDING!=="undefined"&&VC_PENDING)setTimeout(vcInsert,60)}
+  else if(v==="vectorize")app.innerHTML=vVector();
   else if(v==="biz-hub"){app.innerHTML=vBizHub(arg);if(arg)setTimeout(()=>{const el=document.getElementById("hub-"+arg);if(el)el.scrollIntoView({block:"center"})},60)}
   else if(ADMIN_VIEWS.has(v)&&!ADS.admin)app.innerHTML=ADS.mode==="loading"?`<div class="wrap" style="padding:80px 16px;text-align:center"><p class="meta">Checking access\u2026</p></div>`:`<div class="wrap" style="padding:80px 16px;text-align:center;max-width:520px">${ico("lock","i","width:34px;height:34px")}<h1 style="margin:14px 0 8px">Admins only</h1><p class="meta" style="margin:0 0 20px">This page is for The Big Nickel site admin.${window.BN_ME?"":" If that's you, sign in first."}</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-dark" href="#home">Back to home</a>${window.BN_ME?"":`<button class="btn btn-ghost" data-signin>Sign in</button>`}</div></div>`;
   else if(ADMIN_VIEWS.has(v)&&ADS.admin&&!secUnlocked())app.innerHTML=vSecLock();
