@@ -2262,7 +2262,7 @@ main{min-height:60vh}
 .as-props .fld{margin:0 0 12px}.as-props textarea{resize:vertical}.as-props-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.as-props-h h3{margin:0}.as-props-h>div{display:flex;gap:6px}
 .as-seg{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}.as-seg button{flex:1;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);cursor:pointer;font:600 12.5px var(--f-body);color:inherit;min-width:36px}.as-seg button.on{background:var(--fg);color:var(--paper,#fff);border-color:var(--fg)}.as-layer{margin-top:6px}
 .as-colors{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.as-colors input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}.as-sw{width:22px;height:22px;border-radius:50%;border:1px solid rgba(0,0,0,.2);cursor:pointer;padding:0}.as-sw.on{box-shadow:0 0 0 2px var(--paper,#fff),0 0 0 4px #1f6feb}
-.as-plug{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;color:inherit;text-decoration:none}.as-plug:hover{border-color:var(--fg)}.as-plug span{flex:1;display:flex;flex-direction:column}.as-plug small{color:var(--muted)}
+.as-plug{display:flex;align-items:center;gap:12px;margin-top:10px;padding:14px 16px;border:0;border-radius:12px;background:#111;color:#fff;text-decoration:none}.as-plug:hover{background:#2a2b2f}.as-plug span{flex:1;display:flex;flex-direction:column}.as-plug b{color:#fff}.as-plug small{color:rgba(255,255,255,.75)}.as-plug .i{color:#fff}
 .as-top-l{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.as-top-l #asName{min-width:200px}.as-sec{border-top:1px solid var(--line);padding:10px 0 4px}.as-sec:first-child{border-top:0;padding-top:0}.as-sec summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}.as-sec summary::-webkit-details-marker{display:none}.as-sec summary::after{content:"+";font:600 18px var(--f-body);color:var(--muted)}.as-sec[open] summary::after{content:"\2013"}.as-sec summary h3{margin:0}.as-sec>div{margin:10px 0 8px}
 .as-stk,.as-icons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.as-icons{grid-template-columns:repeat(4,1fr)}.as-stk button,.as-icons button{display:flex;align-items:center;justify-content:center;height:54px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);cursor:pointer;color:var(--fg)}.as-icons button{height:42px}.as-stk button:hover,.as-icons button:hover{border-color:var(--fg)}.as-stk img{max-width:100%;max-height:100%}
 .as-qri{display:block;width:18px;height:18px;background:conic-gradient(var(--fg) 25%,transparent 0 50%,var(--fg) 0 75%,transparent 0) 0 0/6px 6px;border:2px solid var(--fg);border-radius:2px}
@@ -6382,24 +6382,29 @@ function adPlaceHTML(){const k=adSel,P=AD_PRODUCTS[k],u=adFileInfo&&adFileInfo.u
   const page=k==="popup"?`<div class="apl-dim"></div><div class="apl-modal"><i style="height:30%"></i><i style="width:60%"></i><i style="width:40%"></i></div>`:k==="fullpage"?`<div class="apl-dim"></div>`:"";
   return `<div class="apl" aria-label="Where your ad appears"><div class="apl-top"></div><div class="apl-hero"></div><div class="apl-main">${Array.from({length:6},()=>"<i></i>").join("")}</div><div class="apl-side"><i></i><i></i></div><div class="apl-foot"></div>${page}${box}</div><p class="meta" style="margin:8px 0 0;text-align:center">${esc(P.where)}</p>`}
 function adPlaceSync(){const el=$("#adPlace");if(el)el.innerHTML=adPlaceHTML()}
-function adPagesHTML(){const opts=AD_WHERE[adSel]||[];if(!opts.length)return "";
-  return `<div class="fld" style="margin-top:12px"><label>Where should it run?</label>
-    <div class="chips adpg"><label class="chip ${adPages.length?"":"on"}"><input type="checkbox" data-adpgall ${adPages.length?"":"checked"} hidden>All ${opts.length} pages</label>${opts.map(k=>`<label class="chip ${adPages.includes(k)?"on":""}"><input type="checkbox" data-adpg="${k}" ${adPages.includes(k)?"checked":""} hidden>${esc(adPageName(k))}</label>`).join("")}</div>
-    <span class="meta" style="display:block;margin-top:6px">Pick the pages your customers visit most, or leave it on all pages. The price is the same either way.</span></div>`}
+/* each page an ad runs on is charged: the first at the spot's price, each extra page at half price */
+const AD_EXTRA=.5;
+const adMoney=v=>"$"+(v%1?v.toFixed(2):String(v));
+const adExtraPrice=p=>Math.round(p.price*AD_EXTRA*100)/100;
+const adPagesSum=p=>p&&p.length?adPagesTxt(p):"Pick at least one page";
+function adPagesHTML(){const opts=AD_WHERE[adSel]||[],p=AD_PRODUCTS[adSel];if(!opts.length)return "";const perk=PW_AD&&pwLeft().ad;
+  return `<div class="fld" style="margin-top:12px"><label>Where should it run? <span class="meta" style="text-transform:none;letter-spacing:0;font-weight:500">${adPages.length?`${adPages.length} page${adPages.length>1?"s":""} picked`:"Pick at least one"}</span></label>
+    <div class="chips adpg">${opts.map(k=>`<label class="chip ${adPages.includes(k)?"on":""}"><input type="checkbox" data-adpg="${k}" ${adPages.includes(k)?"checked":""} hidden>${esc(adPageName(k))}</label>`).join("")}</div>
+    <span class="meta" style="display:block;margin-top:6px">${perk?"Your free Power Seller week covers one page.":`Pick each page your ad runs on. The first page is ${adMoney(p.price)}/month and each extra page is ${adMoney(adExtraPrice(p))}/month.`}</span></div>`}
 document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matches("[data-adpg],[data-adpgall]"))return;
-  if(t.matches("[data-adpgall]"))adPages=[];else{const k=t.dataset.adpg;adPages=t.checked?[...new Set([...adPages,k])]:adPages.filter(x=>x!==k);if(adPages.length===(AD_WHERE[adSel]||[]).length)adPages=[]}
-  const w=$("#adPagesWrap");if(w)w.innerHTML=adPagesHTML();const sp=$("#sumPages");if(sp)sp.textContent=adPagesTxt(adPages)});
+  const k=t.dataset.adpg;adPages=t.checked?[...new Set([...adPages,k])]:adPages.filter(x=>x!==k);if(PW_AD&&pwLeft().ad&&adPages.length>1)adPages=[k];
+  const w=$("#adPagesWrap");if(w)w.innerHTML=adPagesHTML();const sp=$("#sumPages");if(sp)sp.textContent=adPagesSum(adPages);updSummary()});
 
 function vAdvertise(){
   const p=AD_PRODUCTS[adSel],quote=adSel==="fullpage";
   return `<section class="page-head ph-advertise"><div class="wrap"><div><div class="crumbs"><a href="#home">Home</a> / Advertise</div><h1>Advertise with The Big Nickel</h1><p>Put your business in front of buyers across Ogden and the Wasatch Front. Upload your own artwork, or design one free in our Design Studio, and go live after a quick review.</p></div></div></section>
   <div class="wrap section">
-    ${PW_AD&&pwLeft().ad?`<div class="pw-plug on">${ico("star","i","width:18px;height:18px")}<span><b>Your Power Seller banner week.</b> Pick any spot except the full-page ad, upload your artwork and choose a start date. It runs for 1 week at no charge after a quick review.</span></div>`:pwInfo().active?"":`<div class="pw-plug">${ico("star","i","width:18px;height:18px")}<span><b>Selling too?</b> Power Sellers get a free banner week and 10 free bumps every month, plus 25 featured listings, for $65/month.</span><a class="btn btn-sm pw-btn" href="#dashboard" data-tab="power">See Power Seller</a></div>`}
+    ${PW_AD&&pwLeft().ad?`<div class="pw-plug on">${ico("star","i","width:18px;height:18px")}<span><b>Your Power Seller banner week.</b> Pick any spot except the full-page ad and one page for it to run on, upload your artwork and choose a start date. It runs for 1 week at no charge after a quick review.</span></div>`:pwInfo().active?"":`<div class="pw-plug">${ico("star","i","width:18px;height:18px")}<span><b>Selling too?</b> Power Sellers get a free banner week and 10 free bumps every month, plus 25 featured listings, for $65/month.</span><a class="btn btn-sm pw-btn" href="#dashboard" data-tab="power">See Power Seller</a></div>`}
     <div class="sec-head"><div><div class="eyebrow">Step 1</div><h2>Choose your ad space</h2></div></div>
     <div class="ad-pricing" role="radiogroup" aria-label="Ad space">${Object.entries(AD_PRODUCTS).map(([k,v])=>`<button class="adp ${k===adSel?"on":""}" role="radio" aria-checked="${k===adSel}" data-adsel="${k}">
       <div class="shape"><i style="width:${v.shape[0]}%;height:${v.shape[1]*1.6}px;max-height:96px"></i></div>
       <div class="eyebrow">${v.size}</div><b style="font-family:var(--f-display);font-size:17px">${v.name}</b>
-      <b class="p">${v.price?"$"+v.price:"Quote"}<small style="font:500 13px var(--f-body)">${v.price?" / month":" by design"}</small></b><small>${v.where}</small>${v.price?(()=>{const n=Math.max(0,AD_SLIDES-ADS.live.filter(a=>a.product===k).length);return `<small style="font-weight:700;color:${n?"var(--good)":"var(--bad)"}">${n?`${n} of ${AD_SLIDES} rotating spots open`:"All 4 spots taken: join the waitlist"}</small>`})():""}</button>`).join("")}</div>
+      <b class="p">${v.price?"$"+v.price:"Quote"}<small style="font:500 13px var(--f-body)">${v.price?" / month":" by design"}</small></b>${v.price?`<small>First page \u00B7 extra pages ${adMoney(adExtraPrice(v))}/mo each</small>`:""}<small>${v.where}</small>${v.price?(()=>{const n=Math.max(0,AD_SLIDES-ADS.live.filter(a=>a.product===k).length);return `<small style="font-weight:700;color:${n?"var(--good)":"var(--bad)"}">${n?`${n} of ${AD_SLIDES} rotating spots open`:"All 4 spots taken: join the waitlist"}</small>`})():""}</button>`).join("")}</div>
 
     <div class="sec-head" style="margin-top:34px"><div><div class="eyebrow">Step 2</div><h2>${quote?"Request a full-page quote":"Upload artwork and details"}</h2></div></div>
     <div class="order-grid">
@@ -6422,7 +6427,7 @@ function vAdvertise(){
         <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn btn-accent" id="adSubmit">${quote?"Request quote":"Submit ad for review"}</button></div>
       </form>
       <aside class="panel summary" style="margin:0"><h3>Where your ad goes</h3><div id="adPlace">${adPlaceHTML()}</div><h3 style="margin-top:18px">Order summary</h3>
-        <div class="row"><span>${p.name}</span><b class="mono">${p.price?"$"+p.price+"/mo":"Quote"}</b></div>${quote?"":`<div class="row"><span>Runs on</span><span id="sumPages" style="text-align:right;max-width:60%">${esc(adPagesTxt(adPages))}</span></div>`}
+        <div class="row"><span>${p.name}${p.price?" \u00B7 first page":""}</span><b class="mono">${p.price?"$"+p.price+"/mo":"Quote"}</b></div>${quote?"":`<div class="row"><span>Runs on</span><span id="sumPages" style="text-align:right;max-width:60%">${esc(adPagesSum(adPages))}</span></div><div class="row"><span>Extra pages</span><span class="mono" id="sumExtra">None</span></div><div class="row"><span>Per month</span><span class="mono" id="sumPer">$${p.price}/mo</span></div>`}
         <div class="row"><span>Size</span><span class="mono">${p.size}</span></div>
         ${quote?"":`<div class="row"><span>Months</span><span class="mono" id="sumMonths">1</span></div><div class="row"><span>Discount</span><span class="mono" id="sumDisc">$0</span></div><div class="row total"><span>Total</span><span class="mono" id="sumTotal">$${p.price}</span></div>`}
         <p class="meta" style="margin:10px 0 0">${quote?"We'll reply with a price and mockup within two business days.":(PAY.email?"You'll pay securely through PayPal after you submit. Your ad goes live once payment is received and the artwork is approved.":"You're not charged now. Once your artwork is approved we email an invoice, and the ad goes live on your start date.")}</p>
@@ -6436,8 +6441,8 @@ function vAdvertise(){
 function nextMonths(){const out=[],d=new Date();for(let i=0;i<6;i++){const m=new Date(d.getFullYear(),d.getMonth()+i,1);out.push(m.toLocaleString("en-US",{month:"long",year:"numeric"}))}return out}
 function prevHTML(){const p=AD_PRODUCTS[adSel],i=adFileInfo||{};const ratio=i.w?(i.w/i.h):0,want=p.w/p.h,off=ratio&&Math.abs(ratio-want)/want>.15;
   return `<img src="${i.url}" alt="Artwork preview"><div class="meta"><span class="fname">${esc(adFile.name)}</span><span>${(adFile.size/1024).toFixed(0)} KB${i.w?` \u00B7 ${i.w} \u00D7 ${i.h} px`:""}</span><button type="button" class="btn btn-ghost btn-sm" data-adclear>Remove</button></div>${off?`<span class="pill warn" style="align-self:flex-start">Shape differs from ${p.size}. It will be cropped to fit.</span>`:""}`}
-function adTotals(){const p=AD_PRODUCTS[adSel];if(!p.price)return null;const m=+($("#adMonths")?.value||1),disc=m>=6?.1:m===3?.05:0,sub=p.price*m;return {m,disc:Math.round(sub*disc),total:Math.round(sub*(1-disc))}}
-function updSummary(){const t=adTotals();if(!t||!$("#sumTotal"))return;$("#sumMonths").textContent=t.m;$("#sumDisc").textContent=t.disc?"\u2212"+money(t.disc):"$0";$("#sumTotal").textContent=money(t.total)}
+function adTotals(){const p=AD_PRODUCTS[adSel];if(!p.price)return null;const n=Math.max(1,adPages.length),m=+($("#adMonths")?.value||1),disc=m>=6?.1:m===3?.05:0,per=p.price+(n-1)*adExtraPrice(p),sub=per*m;return {m,n,per,disc:Math.round(sub*disc),total:Math.round(sub*(1-disc))}}
+function updSummary(){const t=adTotals();if(!t||!$("#sumTotal"))return;const p=AD_PRODUCTS[adSel];$("#sumMonths").textContent=t.m;const x=$("#sumExtra");if(x)x.textContent=t.n>1?`${t.n-1} \u00D7 ${adMoney(adExtraPrice(p))}/mo`:"None";const pm=$("#sumPer");if(pm)pm.textContent=adMoney(t.per)+"/mo";$("#sumDisc").textContent=t.disc?"\u2212"+money(t.disc):"$0";$("#sumTotal").textContent=money(t.total)}
 function setAdFile(f){
   const err=$("#adErr");err.hidden=true;
   if(!f)return;if(!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(f.type)){err.textContent="That file type isn't supported. Upload a PNG, JPG, GIF, WebP or SVG.";err.hidden=false;return}
@@ -6463,6 +6468,8 @@ async function submitAd(){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return fail("Enter a contact email we can reach you at.");
   if(link&&!/^https:\/\/[^\s]+\.[^\s]+/i.test(link))return fail("The click-through link must start with https://");
   if(!quote&&!adFile)return fail("Upload your ad artwork to continue.");
+  if(!quote&&(AD_WHERE[adSel]||[]).length&&!adPages.length)return fail("Pick at least one page for your ad to run on.");
+  if(!quote&&PW_AD&&pwLeft().ad&&adPages.length>1)return fail("Your free Power Seller week covers one page. Pick one page.");
   btn.disabled=true;btn.textContent="Uploading\u2026";
   const p=AD_PRODUCTS[adSel],t=adTotals();
   const order={product:adSel,pages:quote?[]:adPages.slice(),productName:p.name,business:biz,email,phone:$("#adPhone").value.trim(),link,

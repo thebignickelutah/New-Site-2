@@ -338,6 +338,20 @@ function bn_guard_fresh(string $kind, object $r, object $doc): object {
             $used = is_object($ad) && (int) ($ad->at ?? 0) >= $pw[0];
             if (!$pw[1] || $used) { unset($r->powerPerk); $st = 'Awaiting payment'; }
         }
+        // the price is worked out here, not taken from the page: first page at the spot's price, each extra page at half price
+        $prices = ['side-small' => 60, 'side-large' => 149, 'mid' => 89, 'popup' => 199, 'filterbar' => 45, 'banner' => 75, 'footer' => 65];
+        $prod = (string) ($r->product ?? '');
+        $pages = array_values(array_unique(array_filter(is_array($r->pages ?? null) ? $r->pages : [], fn($p) => is_string($p) && preg_match('/^[a-z-]{2,20}$/', $p))));
+        $r->pages = array_slice($pages, 0, 20);
+        if (!empty($r->powerPerk)) $r->pages = array_slice($r->pages, 0, 1);
+        if (isset($prices[$prod]) && empty($r->powerPerk)) {
+            $m = (int) ($r->months ?? 1); if (!in_array($m, [1, 2, 3, 6, 12], true)) $m = 1;
+            $n = max(1, count($r->pages));
+            $sub = ($prices[$prod] + ($n - 1) * $prices[$prod] / 2) * $m;
+            $disc = $m >= 6 ? 0.1 : ($m === 3 ? 0.05 : 0);
+            $r->months = $m;
+            $r->total = (int) round($sub * (1 - $disc));
+        }
         $pay = bn_get_doc('settings/paypal');
         if ($st === 'Pending review' && empty($r->powerPerk) && (float) ($r->total ?? 0) > 0 && $pay && !empty($pay->email)) $st = 'Awaiting payment';
         $r->status = $st;
