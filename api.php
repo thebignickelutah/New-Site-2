@@ -302,6 +302,7 @@ function bn_guard_existing(string $kind, object $old, object $new): object {
         'upgrades' => ['Awaiting payment' => ['Payment submitted', 'Cancelled'], 'Payment submitted' => ['Cancelled']],
         'shop' => ['Awaiting payment' => ['Payment submitted', 'Cancelled'], 'Payment submitted' => ['Cancelled'], 'Shipped' => ['Completed'], 'Ready for pickup' => ['Completed']],
         'orders' => [],
+        'print' => ['Awaiting payment' => ['Payment submitted', 'Cancelled'], 'Payment submitted' => ['Cancelled']],
     ][$kind];
     $from = (string) ($old->status ?? '');
     $to = is_string($new->status ?? null) ? $new->status : $from;
@@ -320,9 +321,47 @@ function bn_guard_existing(string $kind, object $old, object $new): object {
     return $o;
 }
 
+/** Design Studio print orders (business cards, apparel): the price comes from the admin's settings/printshop, never from the page. */
+function bn_print_price(object $r): object {
+    $d = ['tee' => 24, 'hoodie' => 42, 'hat' => 26, 'beanie' => 22, 'big' => 3, 'back' => 8, 'c250' => 35, 'c500' => 49, 'c1000' => 69, 'ship' => 8];
+    $s = bn_get_doc('settings/printshop');
+    if ($s) foreach ($d as $k => $v) if (isset($s->$k) && is_numeric($s->$k) && $s->$k >= 0) $d[$k] = (float) $s->$k;
+    $sub = 0.0;
+    $str = fn($v, $n) => mb_substr(strip_tags(is_string($v) ? $v : ''), 0, $n);
+    if (($r->kind ?? '') === 'cards') {
+        $q = (int) ($r->qty ?? 250); if (!in_array($q, [250, 500, 1000], true)) $q = 250;
+        $r->kind = 'cards'; $r->qty = $q; $r->item = ''; $r->color = ''; $r->sizes = new stdClass(); $r->back = false; $r->backArt = '';
+        $sub = $d['c' . $q];
+    } else {
+        $r->kind = 'wear';
+        $it = (string) ($r->item ?? ''); if (!in_array($it, ['tee', 'hoodie', 'hat', 'beanie'], true)) $it = 'tee';
+        $r->item = $it; $r->qty = 0;
+        $back = !empty($r->back) && in_array($it, ['tee', 'hoodie'], true);
+        if (!$back) { $r->back = false; $r->backArt = ''; }
+        $sz = [];
+        foreach ((array) ($r->sizes ?? []) as $k => $n) {
+            $k = (string) $k; $n = max(0, min(500, (int) $n));
+            if (!$n || !preg_match('/^(S|M|L|XL|2XL|3XL|One size)$/', $k)) continue;
+            $sz[$k] = $n;
+            $sub += $n * ($d[$it] + (in_array($k, ['2XL', '3XL'], true) ? $d['big'] : 0) + ($back ? $d['back'] : 0));
+        }
+        $r->sizes = (object) $sz;
+        $r->color = preg_match('/^[a-z]{3,12}$/', (string) ($r->color ?? '')) ? $r->color : 'black';
+    }
+    $r->method = ($r->method ?? '') === 'pickup' ? 'pickup' : 'ship';
+    $ship = $r->method === 'pickup' ? 0 : $d['ship'];
+    $r->subtotal = round($sub, 2); $r->shipCost = $ship; $r->total = round($sub + $ship, 2);
+    foreach (['name' => 80, 'email' => 120, 'phone' => 30, 'notes' => 600, 'design' => 80, 'backName' => 80, 'side' => 10, 'print' => 20] as $k => $n) $r->$k = $str($r->$k ?? '', $n);
+    foreach (['art', 'backArt'] as $k) { $u = (string) ($r->$k ?? ''); $r->$k = preg_match('#^(/u/|https://)[^\s"<>]{1,400}$#', $u) || str_starts_with($u, 'data:image/') ? substr($u, 0, 3000000) : ''; }
+    $p = (string) ($r->prev ?? ''); $r->prev = str_starts_with($p, 'data:image/') ? substr($p, 0, 400000) : '';
+    if (isset($r->addr) && is_object($r->addr)) { $a = new stdClass(); foreach (['line1' => 120, 'line2' => 80, 'city' => 60, 'state' => 20, 'zip' => 10] as $k => $n) $a->$k = $str($r->addr->$k ?? '', $n); $r->addr = $r->method === 'ship' ? $a : null; } else $r->addr = null;
+    return $r;
+}
+
 /** A record a member is creating: it always starts unpaid. */
 function bn_guard_fresh(string $kind, object $r, object $doc): object {
     foreach (['paid', 'paidAt', 'paidAmount', 'payout', 'applied', 'appliedAt'] as $k) unset($r->$k);
+    if ($kind === 'print') { foreach (['sentAt', 'doneAt', 'tracking', 'payStarted'] as $k) unset($r->$k); $r->at = bn_now(); $r = bn_print_price($r); $r->status = $r->art === '' ? 'Cancelled' : 'Awaiting payment'; return $r; }
     if ($kind === 'upgrades') { $r->status = 'Awaiting payment'; $r->applied = false; }
     if ($kind === 'shop') {
         $r->status = 'Awaiting payment';
@@ -379,7 +418,7 @@ function bn_power_window(object $doc): array {
 function bn_guard_adorders(object $new, ?object $old): object {
     $old = $old ?? new stdClass();
     $perkAd = null;
-    foreach (['upgrades', 'shop', 'orders'] as $kind) {
+    foreach (['upgrades', 'shop', 'orders', 'print'] as $kind) {
         if (!property_exists($new, $kind) && !property_exists($old, $kind)) continue;
         $byId = [];
         foreach (bn_objs($old->$kind ?? []) as $r) $byId[(string) ($r->id ?? '')] = $r;
