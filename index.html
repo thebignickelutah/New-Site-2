@@ -1535,6 +1535,10 @@ module.exports = QRCode;
         '<form data-m="sms"><label for="bnaC">Code from the text</label><input id="bnaC" class="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="10" placeholder="123456">' +
         '<div class="bna-msg" hidden></div><button class="go" type="submit">Create account</button></form>' +
         '<div class="alt">No text? <button type="button" data-resend>Send a new code</button> &middot; <button type="button" data-go="join">Change number</button></div>',
+      ecode: '<h2>Check your email</h2><p class="sub">We sent a 6-digit code to ' + esc(note || "your email") + '. Type it below to finish creating your account. It can take a minute; check your spam folder too.</p>' +
+        '<form data-m="ecode"><label for="bnaE">Code from the email</label><input id="bnaE" class="code" name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" placeholder="123456">' +
+        '<div class="bna-msg" hidden></div><button class="go" type="submit">Create account</button></form>' +
+        '<div class="alt">No email? <button type="button" data-resend>Send a new code</button> &middot; <button type="button" data-go="join">Change email</button></div>',
       reset: '<h2>Choose a new password</h2><p class="sub">You\'ll be signed in right after.</p>' +
         '<form data-m="reset"><input type="hidden" name="token" value="' + esc(token) + '"><label for="bnaP">New password</label><input id="bnaP" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder="At least 8 characters">' +
         '<div class="bna-msg" hidden></div><button class="go" type="submit">Save password</button></form>'
@@ -1561,12 +1565,13 @@ module.exports = QRCode;
       var data = {}; Array.prototype.forEach.call(f.elements, function (el) { if (el.name && el.name.indexOf("cf-") !== 0) data[el.name] = el.value; });
       var tsBox = f.querySelector("[data-bnats]");
       if (tsBox) { data.ts = tsBox.getAttribute("data-token") || ""; if (!data.ts) { box.className = "bna-msg bad"; box.textContent = "Please finish the \"Verify you are human\" check first."; box.hidden = false; return; } }
-      var route = { signin: "login", join: "register", forgot: "forgot", reset: "reset", code2fa: "login_2fa", sms: "register_verify" }[m];
+      var route = { signin: "login", join: "register", forgot: "forgot", reset: "reset", code2fa: "login_2fa", sms: "register_verify", ecode: "register_verify" }[m];
       if (!route) return;
       btn.disabled = true; box.hidden = true;
       call(route, { method: "POST", body: data }).then(function (j) {
         if (j && j.need_2fa) { open("code2fa"); return; }
         if (j && j.need_sms) { open("sms", j.phone); return; }
+        if (j && j.need_email) { open("ecode", j.email); return; }
         if (m === "forgot") { box.className = "bna-msg ok"; box.textContent = "If that email has an account, a reset link is on its way. Check your inbox and spam folder."; box.hidden = false; btn.disabled = false; return; }
         var h = location.hash.indexOf("#reset=") === 0 ? "#home" : location.hash;
         location.replace(location.pathname + location.search + h);
@@ -2279,6 +2284,8 @@ main{min-height:60vh}
 @media (max-width:640px){.ps-top{grid-template-columns:1fr}.ps-card{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}}
 .hub{display:grid;gap:26px}.hub-steps{display:grid;gap:8px;padding:22px;border-radius:16px;background:var(--fg);color:var(--paper,#fff)}.hub-steps h2{margin:0 0 6px;color:inherit}.hub-step{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.07);color:inherit;text-decoration:none}.hub-step:hover{background:rgba(255,255,255,.14)}.hub-step>b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#f5c26b;color:#111;font-size:16px;flex:none}.hub-step span{flex:1;display:flex;flex-direction:column}.hub-step small{opacity:.75}
 .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.contact-card{display:flex;gap:12px;align-items:flex-start;padding:18px}.contact-card p{margin:4px 0 0}.legal .rules-list p a{text-decoration:underline}@media(max-width:700px){.contact-grid{grid-template-columns:1fr}}
+.post-img{display:block;max-width:100%;height:auto;border-radius:12px;margin:4px 0}
+#dmFab .dm-lbl{font-size:15px}#dmFab .dm-ico{width:30px!important;height:22px!important}@media(max-width:700px){#dmFab .dm-lbl{display:none}}
 .vc-grid{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}
 .vc-side{padding:18px}.vc-side h3{font-size:15px}
 .vc-drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px 14px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;background:var(--bg2,#f6f6f4)}
@@ -4243,7 +4250,7 @@ left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate
 .card .bidrow>*{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aps-img{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.aps-imgp{width:220px;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--paper);border:1px solid var(--line);flex:none}.aps-imgp img,.aps-imgp svg{width:100%;height:100%;object-fit:cover;display:block}.aps-imgb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;flex:1;min-width:200px}
 @media (max-width:560px){.aps-imgp{width:100%}}
-.nw-box{margin-bottom:16px}.nw-box>summary{cursor:pointer;list-style:none;flex-wrap:wrap}.nw-box>summary::-webkit-details-marker{display:none}.nw-feeds{display:flex;flex-direction:column;gap:8px}.nw-feed{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(200px,2.4fr) auto minmax(140px,1fr);gap:8px;align-items:center}.nw-feed input:not([type=checkbox]){min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:var(--bg)}.nw-st.bad{color:#b42318}
+.nw-box{margin-bottom:16px}.nw-box>summary{cursor:pointer;list-style:none;flex-wrap:wrap}.nw-box>summary::-webkit-details-marker{display:none}.nw-feeds{display:flex;flex-direction:column;gap:8px}.nw-feed{display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(200px,2.4fr) auto auto minmax(140px,1fr);gap:8px;align-items:center}.nw-feed input:not([type=checkbox]){min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:var(--bg)}.nw-st.bad{color:#b42318}
 @media (max-width:760px){.nw-feed{grid-template-columns:auto 1fr;padding-bottom:10px;border-bottom:1px solid var(--line)}.nw-feed>input[name^=u]{grid-column:1/-1}}
 .tag.sz-tag{top:auto;bottom:10px;left:10px;background:#1f6f3f;color:#fff;letter-spacing:.04em}
 .cap.cap-ts{border:0;background:none;padding:0}.cap-tsw{min-height:65px}
@@ -4311,7 +4318,7 @@ body::before{background:#fff}
       <button aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
     </form>
     <div class="hdr-icons"><button class="ibtn srch-btn" id="srchBtn" aria-label="Search" aria-expanded="false" aria-controls="searchForm"><svg class="i"><use href="#i-search"/></svg></button><button class="ibtn burger" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg class="i"><use href="#i-menu"/></svg></button>
-      <div class="acct" id="acct"><button class="ibtn acct-btn" id="acctBtn" aria-label="Account, saved, messages and cart" aria-expanded="false" aria-haspopup="true" aria-controls="acctMenu"><svg class="i"><use href="#i-user"/></svg><svg class="i acct-caret"><use href="#i-down"/></svg><span class="badge" id="msgCount">2</span></button><div class="acct-menu" id="acctMenu" hidden></div>
+      <div class="acct" id="acct"><button class="ibtn acct-btn" id="acctBtn" aria-label="Account, saved, messages and cart" aria-expanded="false" aria-haspopup="true" aria-controls="acctMenu"><svg class="i"><use href="#i-user"/></svg><svg class="i acct-caret"><use href="#i-down"/></svg><span class="badge" id="msgCount"></span></button><div class="acct-menu" id="acctMenu" hidden></div>
         <span hidden><span id="savedCount">0</span></span></div>
     </div>
   </div>
@@ -6973,6 +6980,7 @@ const MSGS=store.get("msgs",BN_LAUNCH?[]:[
   {from:"The Big Nickel",about:"Your featured ad",txt:"Your Tacoma listing feature renews in 4 days.",t:"1d"},
   {from:"Luis G.",about:"Kids' bike trailer, Burley",txt:"Thanks again, kids love it!",t:"6d"}
 ]);
+{const b=document.getElementById("msgCount");if(b)b.textContent=MSGS.filter(x=>x.unread).length||""}
 const SALES=[["Oct 21","Kids' bike trailer, Burley","Luis G.",180,"Paid"],["Oct 09","Garmin Fenix 6","Ryan P.",240,"Paid"],["Sep 30","Yakima bike rack","Hailey C.",160,"Paid"],["Sep 18","Camp Chef 3-burner","Sam D.",145,"Refunded"]];
 function spark(vals,w=520,h=120){const mx=Math.max(...vals),mn=Math.min(...vals),pad=8;const pts=vals.map((v,i)=>[pad+i*(w-2*pad)/(vals.length-1),h-pad-(v-mn)/(mx-mn||1)*(h-2*pad)]);const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");const last=pts[pts.length-1];
   return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block" role="img" aria-label="Views over the last 30 days"><g stroke="var(--line)" stroke-width="1">${[.25,.5,.75].map(f=>`<line x1="0" x2="${w}" y1="${h*f}" y2="${h*f}"/>`).join("")}</g><path d="${d} L${last[0]} ${h} L${pts[0][0]} ${h}Z" fill="var(--accent)" opacity=".18"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"/><circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="var(--fg)"/></svg>`}
@@ -8658,10 +8666,14 @@ function apsEditor(){const e=APS.edit,wp=e.src==="site"&&e.ref&&e.ref.wp;
     <div class="fld"><label for="apsX">Short summary</label><input id="apsX" value="${esc(e.ex||"")}" maxlength="240"></div>
     ${e.src!=="member"?`<div class="fld"><span class="lbl" style="font-weight:600">Featured image</span><div class="aps-img"><div class="aps-imgp">${e.cover?`<img src="${esc(e.cover)}" alt="Featured image">`:blogArt(e.bc,0)}</div><div class="aps-imgb"><label class="btn btn-sm btn-dark" style="cursor:pointer">${ico("upload","i","width:14px;height:14px")}${e.cover?"Replace image":"Upload image"}<input type="file" id="apsImg" accept="image/jpeg,image/png,image/gif,image/webp" hidden></label>${e.cover?`<button type="button" class="btn btn-sm btn-ghost" data-aps="imgrm">Remove image</button>`:""}<span class="meta" id="apsImgMsg">${e.cover?"This photo shows on the News page, at the top of the post and when it's shared.":"No photo yet, so the post shows this drawing. Wide photos (landscape) look best."}</span></div></div></div>`:""}
     ${e.src!=="member"?`<div class="fld"><label for="apsG">Tags (comma separated)</label><input id="apsG" value="${esc((e.tags||[]).join(", "))}"></div>`:""}
-    <div class="fld"><label for="apsB">Post</label>${wp?`<p class="meta" style="margin:0">This article was imported from your old website with its original formatting, so its body text can't be edited here. You can change the title, summary, category and tags, or hide it.</p>`:`<textarea id="apsB" rows="16" placeholder="Leave a blank line between paragraphs. Start a line with ## for a heading.">${esc(e.text||"")}</textarea><span class="meta">Leave a blank line between paragraphs. Start a line with ## to make a heading.</span>`}</div>
+    <div class="fld"><label for="apsB">Post</label>${wp?`<p class="meta" style="margin:0">This article was imported from your old website with its original formatting, so its body text can't be edited here. You can change the title, summary, category and tags, or hide it.</p>`:`<textarea id="apsB" rows="16" placeholder="Leave a blank line between paragraphs. Start a line with ## for a heading.">${esc(e.text||"")}</textarea><span class="meta">Leave a blank line between paragraphs. Start a line with ## to make a heading.</span><div class="aps-imgb" style="margin-top:6px"><label class="btn btn-sm btn-ghost" style="cursor:pointer">${ico("camera","i","width:14px;height:14px")}Add photos to the post<input type="file" id="apsBodyImg" accept="image/jpeg,image/png,image/gif,image/webp" multiple hidden></label><span class="meta" id="apsBodyMsg">Photos go where your cursor is in the text, each on its own line.</span></div>`}</div>
     <p class="meta" id="apsErr" style="color:var(--bad);margin:0" hidden></p>
     <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-ghost" data-aps="cancel">Cancel</button>${e.src==="member"&&e.status==="pending"?`<button class="btn btn-ghost" data-apssave="save">Save only</button><button class="btn btn-accent" data-apssave="approve">Save and approve</button>`:`<button class="btn btn-accent" data-apssave="save">${e.isNew?"Publish post":"Save changes"}</button>`}</div>
   </form></div>`}
+document.addEventListener("change",async e=>{if(e.target.id!=="apsBodyImg"||!ADS.admin||!APS.edit)return;const fs=[...e.target.files].slice(0,10);e.target.value="";if(!fs.length)return;const m=$("#apsBodyMsg"),ta=$("#apsB");if(m){m.textContent="Uploading\u2026";m.style.color=""}
+  const out=await medUpload(fs,"Blog images"),urls=(out||[]).map(o=>o&&o.url).filter(Boolean);if(!urls.length){if(m){m.textContent="That upload didn't work. Try a JPG or PNG under 15 MB.";m.style.color="var(--bad)"}return}
+  if(ta){const at=ta.selectionStart!=null?ta.selectionEnd:ta.value.length,ins="\n\n"+urls.map(u=>"[photo: "+u+"]").join("\n\n")+"\n\n";ta.value=(ta.value.slice(0,at).replace(/\s*$/,"")+ins+ta.value.slice(at).replace(/^\s*/,"")).replace(/^\n+/,"");apsKeep()}
+  if(m)m.textContent=urls.length+" photo"+(urls.length>1?"s":"")+" added. Press Save changes to keep them.";toast("Photo added to the post")},true);
 function apsKeep(){const E=APS.edit;if(!E||!$("#apsForm"))return;const g=id=>{const el=$("#"+id);return el?el.value:null};if(g("apsT")!=null)E.title=g("apsT");if(g("apsC")!=null)E.bc=g("apsC");if(g("apsA")!=null)E.author=g("apsA");if(g("apsX")!=null)E.ex=g("apsX");if(g("apsG")!=null)E.tags=g("apsG").split(",").map(t=>t.trim()).filter(Boolean);if(g("apsB")!=null)E.text=g("apsB")}
 document.addEventListener("change",async e=>{if(e.target.id!=="apsImg"||!ADS.admin||!APS.edit)return;const f=e.target.files[0];if(!f)return;const m=$("#apsImgMsg");if(m){m.textContent="Uploading\u2026";m.style.color=""}
   const out=await medUpload([f],"Blog images");if(out&&out[0]&&out[0].url){apsKeep();APS.edit.cover=out[0].url;app.innerHTML=vAdminPosts();toast("Image added. Press Save changes to keep it.")}else if(m){m.textContent="That upload didn't work. Try a JPG or PNG under 15 MB.";m.style.color="var(--bad)"}});
@@ -8738,9 +8750,10 @@ async function mediaUpload(file){
   if(isI)return {url:await shrinkToDataURL(file),type:"image",name:file.name};
   return {url:URL.createObjectURL(file),type:"video",name:file.name,temp:true};
 }
-function bodyToText(b){return (b||[]).map(([h,t])=>(h?"## "+h+"\n":"")+String(t).replace(/<[^>]+>/g,"")).join("\n\n")}
+function bodyToText(b){return (b||[]).map(([h,t])=>(h?"## "+h+"\n":"")+String(t).replace(/<img[^>]*\ssrc="([^"]+)"[^>]*>/g,"[photo: $1]").replace(/<[^>]+>/g,"")).join("\n\n")}
 const linkify=h=>h.replace(/https:\/\/[^\s<"]+/g,u=>{const t=u.match(/[.,;:!?)]+$/),url=t?u.slice(0,-t[0].length):u;return `<a href="${url}" target="_blank" rel="noopener nofollow">${url.replace(/^https:\/\/(www\.)?/,"").slice(0,60)}</a>`+(t?t[0]:"")});
-function textToBody(t){return String(t||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(chunk=>{const m=chunk.match(/^##\s*(.+?)(?:\n([\s\S]*))?$/);return m?[esc(m[1]),linkify(esc(m[2]||"")).replace(/\n/g,"<br>")]:["",linkify(esc(chunk)).replace(/\n/g,"<br>")]})}
+const PHOTO_LINE=/^\[photo:\s*((?:https:\/\/|\/)[^\s"'<>\]]+)\]$/i;
+function textToBody(t){return String(t||"").split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(chunk=>{const ph=chunk.match(PHOTO_LINE);if(ph)return ["",`<img class="post-img" src="${esc(ph[1])}" alt="" loading="lazy">`];const m=chunk.match(/^##\s*(.+?)(?:\n([\s\S]*))?$/);return m?[esc(m[1]),linkify(esc(m[2]||"")).replace(/\n/g,"<br>")]:["",linkify(esc(chunk)).replace(/\n/g,"<br>")]})}
 /* ================= FEATURED BUSINESS PAGES: section-and-block layout the business owner can edit ================= */
 const FBP_PRICE=20;
 const FBP_TYPES=[["text","Text","edit","Heading and paragraphs, with an optional photo on top"],["split","Photo + text","camera","Photo on one side, text on the other"],["gallery","Gallery","grid","A grid of photos"],["photo","Big photo","camera","One wide photo with a caption"],["cards","Services","list","Up to 6 boxes with a photo, title and short text"],["video","Video","play","YouTube link or uploaded video"],["quote","Quote","talk","A customer review or saying"],["faq","Questions","talk","Common questions and answers"],["cta","Call to action","megaphone","A bold banner with one button"],["buttons","Buttons","tag","Up to 3 link buttons"]];
@@ -11205,10 +11218,11 @@ function nwPanel(){
   return `<details class="as-box nw-box" id="nwBox"><summary class="as-h"><b>News headlines</b><span class="as-pill ${c.on?"on":""}">${c.on?"On":"Off"}</span>
     <span class="meta">${NW.count} on the News page${st.last?` \u00B7 last checked ${esc(agoTxt(st.last*1000))}${st.added?`, ${st.added} new`:""}`:" \u00B7 not checked yet"}${c.on&&NW.next?` \u00B7 next ${esc(asTime(NW.next))}`:""}</span>
     <button class="btn btn-sm btn-dark" type="button" data-nw="now" style="margin-left:auto">${ico("news","i","width:14px;height:14px")}Check for news now</button></summary>
-  <p class="meta" style="margin:10px 0 12px">The site reads these news feeds by itself and adds new Ogden-area stories to the News page with the outlet's own preview photo, credited and linked to the full story. Stories about crimes, deaths, minors and politics are skipped. Tick \u201COgden area only\u201D for statewide outlets so only local stories come through.</p>
+  <p class="meta" style="margin:10px 0 12px">The site reads these news feeds by itself and adds new Ogden-area stories to the News page with the outlet's own preview photo, credited and linked to the full story. Stories about crimes, deaths, minors and politics are skipped. Tick \u201COgden area only\u201D for statewide outlets so only local stories come through. Tick \u201CAdventure\u201D for outdoor outlets: every story goes under Outdoors on the News page.</p>
   <form id="nwCfg"><div class="nw-feeds">${rows.map((f,i)=>{const s=F[f.url];return `<div class="nw-feed"><label class="chk"><input type="checkbox" name="on${i}" ${f.on?"checked":""} aria-label="Use this feed"></label>
     <input name="n${i}" value="${esc(f.name)}" placeholder="Outlet name" aria-label="Outlet name"><input name="u${i}" value="${esc(f.url)}" placeholder="https://\u2026 feed address (add a new one here)" inputmode="url" spellcheck="false" aria-label="Feed address">
     <label class="chk"><input type="checkbox" name="l${i}" ${f.local?"checked":""}> <span>Ogden area only</span></label>
+    <label class="chk" title="Every story from this feed goes under Outdoor adventure"><input type="checkbox" name="a${i}" ${f.adv?"checked":""}> <span>Adventure</span></label>
     <span class="meta nw-st ${s&&!s.ok?"bad":""}">${s?(s.ok?`\u2713 ${s.n} new last time`:"Didn't work: "+esc(s.err||"")):f.url?"Not checked yet":""}</span></div>`}).join("")}</div>
   <div class="as-row" style="flex-wrap:wrap;gap:14px;margin-top:10px"><label class="chk"><input type="checkbox" name="on" ${c.on?"checked":""}> <span><b>Add news automatically</b></span></label>
     <label class="as-lbl" style="margin:0">Check every<select name="every">${[1,2,3,6,12,24].map(n=>`<option value="${n}" ${n===c.every?"selected":""}>${n} hour${n>1?"s":""}</option>`).join("")}</select></label>
@@ -11222,7 +11236,7 @@ function nwPanel(){
 document.addEventListener("error",e=>{const t=e.target;if(t&&t.tagName==="IMG"&&t.closest(".xcov,.pmod-main"))t.remove()},true);
 function nwTick(){if(!window.BN_AUTH)return;try{const t=+localStorage.getItem("bn_nwtick")||0;if(Date.now()-t<9e5)return;localStorage.setItem("bn_nwtick",String(Date.now()))}catch(e){}fetch("/api.php?r=news_tick",{credentials:"same-origin"}).catch(()=>{})}
 document.addEventListener("submit",async e=>{const f=e.target;if(f.id!=="nwCfg")return;e.preventDefault();e.stopImmediatePropagation();const F=f.elements,btn=f.querySelector("button[type=submit]");btn.disabled=true;
-  const feeds=[];for(let i=0;F["u"+i];i++){const u=F["u"+i].value.trim();if(u)feeds.push({name:F["n"+i].value.trim(),url:u,local:F["l"+i].checked,on:F["on"+i].checked})}
+  const feeds=[];for(let i=0;F["u"+i];i++){const u=F["u"+i].value.trim();if(u)feeds.push({name:F["n"+i].value.trim(),url:u,local:F["l"+i].checked,on:F["on"+i].checked,adv:!!(F["a"+i]&&F["a"+i].checked)})}
   try{NW=await asApi("news",{cfg:{on:F.on.checked,every:+F.every.value,keep:+F.keep.value,teaser:F.teaser.checked,feeds}});toast("Saved");nwPaint();const b=$("#nwBox");if(b)b.open=true}catch(x){toast(x.message);btn.disabled=false}},true);
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-nw]");if(!b||!ADS.admin)return;e.preventDefault();const a=b.dataset.nw;
   if(a==="reload"){NW=null;nwPaint();return}
@@ -11287,8 +11301,9 @@ document.addEventListener("click",e=>{const x=e.target.closest("[data-sppopx]");
 /* mobile bottom bar: highlight current section */
 function mbarSync(){const h=(location.hash||"#home").slice(1).split("--")[0]||"home";const map={home:"home",shop:"shop",social:"social",dashboard:"dashboard",account:"dashboard"};const k=map[h]||(["autos","homes","classifieds","auctions","powersports","rv","horses"].includes(h)?"shop":"");document.querySelectorAll("#mbar [data-mb]").forEach(a=>a.classList.toggle("on",a.dataset.mb===k))}
 window.addEventListener("hashchange",mbarSync);mbarSync();
-function dmAllowed(){return !(window.claude&&window.claude.use)||(ADS.mode==="live"&&!!ADS.uid)}
-function dmRender(keep){if(!dmAllowed()){const w=$("#dmWrap");if(w)w.remove();return}let fab=$("#dmFab");if(!fab){const w=document.createElement("div");w.id="dmWrap";w.innerHTML=`<button id="dmFab" aria-label="User to user chat" aria-expanded="false" aria-controls="dmPanel"><svg class="i dm-ico" viewBox="0 0 36 25"><use href="#i-talk"/></svg><span id="dmBadge" hidden></span><span class="dm-tip" aria-hidden="true">User to user chat</span></button><section id="dmPanel" role="dialog" aria-label="Chats" hidden></section>`;document.body.appendChild(w);fab=$("#dmFab")}
+if(window.BN_READY)window.BN_READY.then(()=>{try{dmRender()}catch(e){}});
+function dmAllowed(){if(window.BN_AUTH)return !!window.BN_ME;return !(window.claude&&window.claude.use)||(ADS.mode==="live"&&!!ADS.uid)}
+function dmRender(keep){if(!dmAllowed()){const w=$("#dmWrap");if(w)w.remove();return}let fab=$("#dmFab");if(!fab){const w=document.createElement("div");w.id="dmWrap";w.innerHTML=`<button id="dmFab" aria-label="Messages with buyers and sellers" aria-expanded="false" aria-controls="dmPanel"><svg class="i dm-ico" viewBox="0 0 36 25"><use href="#i-talk"/></svg><span class="dm-lbl">Messages</span><span id="dmBadge" hidden></span><span class="dm-tip" aria-hidden="true">Chat with buyers and sellers</span></button><section id="dmPanel" role="dialog" aria-label="Chats" hidden></section>`;document.body.appendChild(w);fab=$("#dmFab")}
   const C=dmConvos(),unread=C.reduce((t,c)=>t+c.unread,0),bd=$("#dmBadge");bd.textContent=unread>9?"9+":unread;bd.hidden=!unread;
   const P=$("#dmPanel");if(P.hidden&&keep!==true)return;
   const close=`<button class="dm-x" data-dmclose aria-label="Close chats">\u2715</button>`;

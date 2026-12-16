@@ -861,6 +861,7 @@ function bn_create_account(string $name, string $email, string $hash, ?string $p
 
 /* ---------- outgoing email (goes through the server's mail setup; on Cloudways, the SMTP add-on) ---------- */
 function bn_mail(string $to, string $subject, string $body): bool {
+    if (($t = getenv('BN_TEST_MAIL')) !== false && $t !== '') { file_put_contents($t, "$to|$subject\n$body\n---\n", FILE_APPEND); return true; }
     if (!function_exists('mail')) return false;
     $from = bn_config()['BN_MAIL_FROM'] ?? 'service@thebignickel.biz';
     $h = "From: The Big Nickel <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8";
@@ -1501,6 +1502,11 @@ const BN_NW_FEEDS = [
     ['name' => 'FOX 13', 'url' => 'https://www.fox13now.com/index.rss', 'local' => true, 'on' => true],
     ['name' => 'ABC4', 'url' => 'https://www.abc4.com/feed/', 'local' => true, 'on' => true],
     ['name' => 'Gephardt Daily', 'url' => 'https://gephardtdaily.com/feed/', 'local' => true, 'on' => true],
+    // Adventure channel: outdoor outlets, every story filed under Outdoor adventure
+    ['name' => 'Unofficial Networks: Utah outdoors', 'url' => 'https://unofficialnetworks.com/tag/utah-outdoors/feed/', 'local' => false, 'on' => true, 'adv' => true],
+    ['name' => 'Unofficial Networks: Skiing', 'url' => 'https://unofficialnetworks.com/category/skiing/feed/', 'local' => false, 'on' => true, 'adv' => true],
+    ['name' => 'Gripped (climbing)', 'url' => 'https://gripped.com/feed/', 'local' => false, 'on' => true, 'adv' => true],
+    ['name' => 'Utah Division of Outdoor Recreation', 'url' => 'https://recreation.utah.gov/feed/', 'local' => false, 'on' => true, 'adv' => true],
 ];
 // stories from statewide outlets are kept only when they mention one of these places
 const BN_NW_PLACES = 'ogden|weber|davis county|layton|roy|clearfield|kaysville|farmington|bountiful|syracuse|riverdale|north ogden|south ogden|pleasant view|harrisville|west haven|hooper|plain city|marriott-slaterville|washington terrace|uintah|huntsville|eden|liberty|ogden valley|ogden canyon|pineview|snowbasin|powder mountain|nordic valley|ben lomond|brigham city|box elder|perry|willard|morgan|centerville|woods cross|west point|sunset|clinton|south weber|hill air force|hill afb|weber state|dee events center|antelope island|great salt lake|northern utah|wasatch front';
@@ -1522,10 +1528,13 @@ function bn_nw_cfg(): array {
     $c = json_decode(bn_secret('nw_cfg'), true);
     $c = is_array($c) ? $c : [];
     $feeds = [];
-    foreach (is_array($c['feeds'] ?? null) ? $c['feeds'] : BN_NW_FEEDS as $f) {
+    $list = is_array($c['feeds'] ?? null) ? $c['feeds'] : BN_NW_FEEDS;
+    // a list saved before the Adventure channel existed gets its outdoor feeds once
+    if (is_array($c['feeds'] ?? null) && empty($c['advSeen'])) foreach (BN_NW_FEEDS as $f) if (!empty($f['adv'])) $list[] = $f;
+    foreach ($list as $f) {
         $u = trim((string) ($f['url'] ?? ''));
         if (!preg_match('~^https://[^\s/]+~i', $u)) continue;
-        $feeds[] = ['name' => mb_substr(trim((string) ($f['name'] ?? '')) ?: (string) parse_url($u, PHP_URL_HOST), 0, 60), 'url' => mb_substr($u, 0, 400), 'local' => !empty($f['local']), 'on' => !array_key_exists('on', $f) || !empty($f['on'])];
+        $feeds[] = ['name' => mb_substr(trim((string) ($f['name'] ?? '')) ?: (string) parse_url($u, PHP_URL_HOST), 0, 60), 'url' => mb_substr($u, 0, 400), 'local' => !empty($f['local']), 'on' => !array_key_exists('on', $f) || !empty($f['on']), 'adv' => !empty($f['adv'])];
         if (count($feeds) >= 12) break;
     }
     $every = (int) ($c['every'] ?? 3);
@@ -1642,14 +1651,15 @@ function bn_nw_run(string $why): array {
                 $items = bn_nw_parse(bn_nw_get($f['url']));
                 $kept = 0;
                 foreach ($items as $it) {
-                    if ($it['title'] === '' || $it['url'] === '' || !$it['at'] || $it['at'] > $now + 3600 || $it['at'] < $now - 3 * 86400) continue;
+                    $maxAge = $f['adv'] ? min($cfg['keep'], 14) : 3;
+                    if ($it['title'] === '' || $it['url'] === '' || !$it['at'] || $it['at'] > $now + 3600 || $it['at'] < $now - $maxAge * 86400) continue;
                     $k = bn_nw_key($it['url']);
                     if (isset($seenU[$k]) || isset($seenT[mb_strtolower($it['title'])])) continue;
                     $hay = ' ' . mb_strtolower($it['title'] . ' ' . $it['sum'] . ' ' . $it['body']) . ' ';
                     if (preg_match('~\b(' . BN_NW_SKIP . ')~u', mb_strtolower($it['title'] . ' ' . $it['sum']))) continue;
                     if ($f['local'] && !preg_match('~\b(' . BN_NW_PLACES . ')\b~u', $hay)) continue;
                     $seenU[$k] = 1; $seenT[mb_strtolower($it['title'])] = 1;
-                    $it['source'] = $f['name'];
+                    $it['source'] = $f['name']; $it['adv'] = $f['adv'];
                     $fresh[] = $it; $kept++;
                 }
                 $feedSt[$f['url']] = ['ok' => true, 'n' => $kept, 'at' => $now];
@@ -1658,10 +1668,12 @@ function bn_nw_run(string $why): array {
             }
         }
         usort($fresh, fn($a, $b) => $b['at'] <=> $a['at']);
-        foreach (array_slice($fresh, 0, 15) as $it) {
+        // local news and the Adventure channel each get their own share, so busy local feeds don't crowd out outdoor stories
+        $pick = array_merge(array_slice(array_values(array_filter($fresh, fn($x) => empty($x['adv']))), 0, 15), array_slice(array_values(array_filter($fresh, fn($x) => !empty($x['adv']))), 0, 8));
+        foreach ($pick as $it) {
             $img = $it['img'];
             if ($img === '' && $pages < 10) { $pages++; try { $img = bn_nw_og(bn_nw_get($it['url'], 700000)); } catch (Throwable $e) { $img = ''; } }
-            $doc = ['kind' => 'headline', 'auto' => 'rss', 'title' => $it['title'], 'summary' => $cfg['teaser'] ? $it['sum'] : '', 'source' => $it['source'], 'url' => $it['url'], 'cat' => bn_nw_cat($it['title'] . ' ' . $it['sum']), 'at' => $it['at'] * 1000];
+            $doc = ['kind' => 'headline', 'auto' => 'rss', 'title' => $it['title'], 'summary' => $cfg['teaser'] ? $it['sum'] : '', 'source' => $it['source'], 'url' => $it['url'], 'cat' => !empty($it['adv']) ? 'Outdoor adventure' : bn_nw_cat($it['title'] . ' ' . $it['sum']), 'at' => $it['at'] * 1000];
             if ($img !== '') { $doc['img'] = $img; $doc['imgCredit'] = 'Photo: ' . $it['source']; $doc['imgLink'] = $it['url']; }
             bn_put_doc('newsfeed/r-' . substr(sha1(bn_nw_key($it['url'])), 0, 14), $doc);
             $res['added']++; $res['titles'][] = $it['title'];
@@ -1777,6 +1789,15 @@ case 'register':
         $_SESSION['reg'] = ['name' => $name, 'email' => $email, 'hash' => password_hash($pass, PASSWORD_DEFAULT), 'phone' => $phone, 'at' => time(), 'sent' => time(), 'tries' => 0, 'sends' => 1];
         bn_json(['ok' => true, 'need_sms' => true, 'phone' => bn_phone_mask($phone)]);
     }
+    if (!$first) {
+        // no text codes set up: prove the email address instead with a 6-digit code sent to it
+        bn_throttle('mailreg:' . $email, 4, 86400);
+        $code = (string) random_int(100000, 999999);
+        if (!bn_mail($email, 'Your Big Nickel sign-up code: ' . $code, "Hi $name,\n\nYour code to finish joining The Big Nickel Classifieds is:\n\n    $code\n\nType it on the sign-up screen. It works for 30 minutes.\n\nIf you didn't try to join, you can ignore this email.\n\nThe Big Nickel Classifieds")) bn_fail('mail_failed', 'We couldn\'t email a code to that address. Check it and try again.', 502);
+        bn_session();
+        $_SESSION['reg'] = ['name' => $name, 'email' => $email, 'hash' => password_hash($pass, PASSWORD_DEFAULT), 'phone' => null, 'ecode' => hash('sha256', $code), 'at' => time(), 'sent' => time(), 'tries' => 0, 'sends' => 1];
+        bn_json(['ok' => true, 'need_email' => true, 'email' => $email]);
+    }
     $id = bn_create_account($name, $email, password_hash($pass, PASSWORD_DEFAULT), null);
     bn_login_finish($id, ['admin' => $first]);
 
@@ -1788,7 +1809,8 @@ case 'register_verify':
     if ((int) $r['tries'] >= 6) { unset($_SESSION['reg']); bn_fail('expired', 'Too many wrong codes. Please start again.', 400); }
     $_SESSION['reg']['tries'] = (int) $r['tries'] + 1;
     $code = preg_replace('/\D+/', '', (string) (bn_body()['code'] ?? ''));
-    if (strlen($code) < 4 || !bn_sms_check($r['phone'], $code)) bn_fail('bad_code', 'That code isn\'t right. Check the text and try again.', 400);
+    $okCode = !empty($r['ecode']) ? (strlen($code) === 6 && hash_equals((string) $r['ecode'], hash('sha256', $code))) : (strlen($code) >= 4 && bn_sms_check((string) $r['phone'], $code));
+    if (!$okCode) bn_fail('bad_code', !empty($r['ecode']) ? 'That code isn\'t right. Check the email and try again.' : 'That code isn\'t right. Check the text and try again.', 400);
     unset($_SESSION['reg']);
     $st = bn_db()->prepare('SELECT 1 FROM bn_users WHERE email = ?');
     $st->execute([$r['email']]);
@@ -1803,9 +1825,17 @@ case 'register_resend':
     if (!$r || time() - (int) $r['at'] > 1800) bn_fail('expired', 'That sign-up timed out. Please start again.', 400);
     if (time() - (int) $r['sent'] < 60) bn_fail('wait', 'Please wait a minute before asking for another code.', 429);
     if ((int) $r['sends'] >= 3) bn_fail('wait', 'We\'ve sent a few codes already. Please start again later.', 429);
-    bn_throttle('smsip:' . bn_ip(), 6, 86400);
-    bn_throttle('smsph:' . $r['phone'], 4, 86400);
-    if (!bn_sms_send($r['phone'])) bn_fail('sms_failed', 'We couldn\'t send a new code. Try again in a minute.', 502);
+    if (!empty($r['ecode'])) {
+        bn_throttle('mailreg:' . $r['email'], 4, 86400);
+        $code = (string) random_int(100000, 999999);
+        if (!bn_mail($r['email'], 'Your Big Nickel sign-up code: ' . $code, "Hi {$r['name']},\n\nYour new code to finish joining The Big Nickel Classifieds is:\n\n    $code\n\nIt works for 30 minutes from when you started signing up.\n\nThe Big Nickel Classifieds")) bn_fail('mail_failed', 'We couldn\'t send a new code. Try again in a minute.', 502);
+        $_SESSION['reg']['ecode'] = hash('sha256', $code);
+        $_SESSION['reg']['tries'] = 0;
+    } else {
+        bn_throttle('smsip:' . bn_ip(), 6, 86400);
+        bn_throttle('smsph:' . $r['phone'], 4, 86400);
+        if (!bn_sms_send($r['phone'])) bn_fail('sms_failed', 'We couldn\'t send a new code. Try again in a minute.', 502);
+    }
     $_SESSION['reg']['sent'] = time();
     $_SESSION['reg']['sends'] = (int) $r['sends'] + 1;
     bn_json(['ok' => true]);
@@ -2122,10 +2152,10 @@ case 'news':
             $u = trim((string) ($f['url'] ?? ''));
             if ($u === '') continue;
             if (!preg_match('~^https://[a-z0-9.-]+\.[a-z]{2,}(/\S*)?$~i', $u)) bn_fail('invalid_argument', 'Feed addresses must start with https:// (' . mb_substr($u, 0, 60) . ')');
-            $feeds[] = ['name' => mb_substr(trim((string) ($f['name'] ?? '')), 0, 60), 'url' => $u, 'local' => !empty($f['local']), 'on' => !empty($f['on'])];
+            $feeds[] = ['name' => mb_substr(trim((string) ($f['name'] ?? '')), 0, 60), 'url' => $u, 'local' => !empty($f['local']), 'on' => !empty($f['on']), 'adv' => !empty($f['adv'])];
         }
         if (!empty($b['reset'])) $feeds = BN_NW_FEEDS;
-        bn_secret_set('nw_cfg', json_encode(['on' => array_key_exists('on', $c) ? !empty($c['on']) : $cur['on'], 'every' => (int) ($c['every'] ?? $cur['every']), 'keep' => (int) ($c['keep'] ?? $cur['keep']), 'teaser' => array_key_exists('teaser', $c) ? !empty($c['teaser']) : $cur['teaser'], 'feeds' => array_slice($feeds, 0, 12)], JSON_UNESCAPED_SLASHES));
+        bn_secret_set('nw_cfg', json_encode(['on' => array_key_exists('on', $c) ? !empty($c['on']) : $cur['on'], 'every' => (int) ($c['every'] ?? $cur['every']), 'keep' => (int) ($c['keep'] ?? $cur['keep']), 'teaser' => array_key_exists('teaser', $c) ? !empty($c['teaser']) : $cur['teaser'], 'feeds' => array_slice($feeds, 0, 12), 'advSeen' => true], JSON_UNESCAPED_SLASHES));
     }
     bn_json(bn_nw_status());
 
