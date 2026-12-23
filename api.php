@@ -1497,16 +1497,19 @@ function bn_as_pick_page(array $pg): void {
 
 /* ---------- automatic news headlines: reads local news feeds (RSS) and shows each story with its own preview photo, credited and linked back ---------- */
 const BN_NW_FEEDS = [
-    ['name' => 'Standard-Examiner', 'url' => 'https://www.standard.net/feed/', 'local' => false, 'on' => true],
-    ['name' => 'KSL.com', 'url' => 'https://www.ksl.com/rss/news', 'local' => true, 'on' => true],
-    ['name' => 'FOX 13', 'url' => 'https://www.fox13now.com/index.rss', 'local' => true, 'on' => true],
-    ['name' => 'ABC4', 'url' => 'https://www.abc4.com/feed/', 'local' => true, 'on' => true],
-    ['name' => 'Gephardt Daily', 'url' => 'https://gephardtdaily.com/feed/', 'local' => true, 'on' => true],
+    // Utah-wide outlets ("Ogden area only" off), like KSL's own coverage
+    ['name' => 'KSL.com', 'url' => 'https://www.ksl.com/rss/news', 'local' => false, 'on' => true],
+    ['name' => 'FOX 13', 'url' => 'https://www.fox13now.com/index.rss', 'local' => false, 'on' => true],
+    ['name' => 'ABC4', 'url' => 'https://www.abc4.com/feed/', 'local' => false, 'on' => true],
+    ['name' => 'Gephardt Daily', 'url' => 'https://gephardtdaily.com/feed/', 'local' => false, 'on' => true],
+    // neighboring states where The Big Nickel name is known
+    ['name' => 'KTVB (Idaho)', 'url' => 'https://www.ktvb.com/feeds/syndication/rss/news', 'local' => false, 'on' => true],
+    ['name' => 'WyoFile (Wyoming)', 'url' => 'https://wyofile.com/feed/', 'local' => false, 'on' => true],
+    ['name' => 'Colorado Sun', 'url' => 'https://coloradosun.com/feed/', 'local' => false, 'on' => true],
     // Adventure channel: outdoor outlets, every story filed under Outdoor adventure
     ['name' => 'Unofficial Networks: Utah outdoors', 'url' => 'https://unofficialnetworks.com/tag/utah-outdoors/feed/', 'local' => false, 'on' => true, 'adv' => true],
     ['name' => 'Unofficial Networks: Skiing', 'url' => 'https://unofficialnetworks.com/category/skiing/feed/', 'local' => false, 'on' => true, 'adv' => true],
     ['name' => 'Gripped (climbing)', 'url' => 'https://gripped.com/feed/', 'local' => false, 'on' => true, 'adv' => true],
-    ['name' => 'Utah Division of Outdoor Recreation', 'url' => 'https://recreation.utah.gov/feed/', 'local' => false, 'on' => true, 'adv' => true],
 ];
 // stories from statewide outlets are kept only when they mention one of these places
 const BN_NW_PLACES = 'ogden|weber|davis county|layton|roy|clearfield|kaysville|farmington|bountiful|syracuse|riverdale|north ogden|south ogden|pleasant view|harrisville|west haven|hooper|plain city|marriott-slaterville|washington terrace|uintah|huntsville|eden|liberty|ogden valley|ogden canyon|pineview|snowbasin|powder mountain|nordic valley|ben lomond|brigham city|box elder|perry|willard|morgan|centerville|woods cross|west point|sunset|clinton|south weber|hill air force|hill afb|weber state|dee events center|antelope island|great salt lake|northern utah|wasatch front';
