@@ -3456,6 +3456,7 @@ b,strong,th,dt{font-weight:500}
 .hbid{margin-top:auto;align-self:stretch}
 .home-ctas{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media (max-width:720px){.home-ctas{grid-template-columns:1fr}}
+.home-why{background:var(--paper)}.why-head{text-align:center;margin-bottom:24px}.why-kick{display:inline-block;font:600 12px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}.why-head h2{margin:0;font:500 clamp(24px,3vw,32px) var(--f-display)}.why-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}@media (max-width:1180px){.why-grid{grid-template-columns:repeat(2,1fr)}}.why-card{display:flex;flex-direction:column;gap:8px;padding:22px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--fg);text-decoration:none;transition:box-shadow .15s,transform .15s}.why-card:hover{box-shadow:var(--shadow);transform:translateY(-2px)}.why-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--rail);color:#fff;margin-bottom:4px}.why-card b{font:500 18px var(--f-display)}.why-card p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.5;flex:1}.why-go{margin-top:6px;font-weight:600;font-size:14px;color:var(--fg)}.why-card:hover .why-go{text-decoration:underline}@media (max-width:560px){.why-grid{grid-template-columns:1fr}}.hq-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-top:18px;align-items:start}.hq{border:1px solid var(--line);border-radius:10px;background:var(--card)}.hq summary{list-style:none;display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer}.hq summary::-webkit-details-marker{display:none}.hq summary b{display:block;font:500 17px var(--f-display)}.hq summary small{color:var(--muted);font-size:13px}.hq summary span{flex:1}.hq-car{transition:transform .2s;opacity:.6}.hq[open] .hq-car{transform:rotate(180deg)}.hq[open] summary{border-bottom:1px solid var(--line)}.hq ul{list-style:none;margin:0;padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.hq-a{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:14px 6px 12px;border-radius:10px;border:1px solid transparent;color:var(--fg);text-decoration:none;font:inherit;background:none;cursor:pointer;text-align:center}.hq-a:hover{background:var(--paper);border-color:var(--line)}.hq-ic{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--paper);color:var(--fg)}.hq-a:hover .hq-ic{background:var(--rail);color:#fff}.hq-n{font-size:13px;line-height:1.25}@media (max-width:700px){.hq-grid{grid-template-columns:1fr}}
 .cta-tile{display:flex;align-items:center;gap:16px;padding:24px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);text-decoration:none;cursor:pointer;text-align:left;font:inherit}
 .cta-tile b{display:block;font:500 20px var(--f-display)}
 .cta-tile small{color:var(--muted);font-size:14px}
@@ -3531,6 +3532,7 @@ b,strong,th,dt{font-weight:500}
 .fs-img svg{width:100%;height:100%;display:block}
 .fs-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
 .fs-body h4{font-size:15px;font-weight:500;font-family:var(--f-body);line-height:1.3}
+.fs-adpad{cursor:default;border:0;background:none;justify-content:flex-start;gap:4px}.fslider.fs3 .fsp-4{display:none}@media (max-width:1480px){.fsp-4{display:none}}@media (max-width:1000px){.fsp-3{display:none}}@media (max-width:560px){.fs-adpad{display:none}}
 .fs-cta{cursor:default;justify-content:space-between;padding:16px;background:var(--paper);border-style:dashed}
 .fs-cta svg{color:var(--accent)}
 .fs-cta h4{font-size:17px;font-weight:500;margin:8px 0 4px}
@@ -6001,6 +6003,8 @@ function vHome(){
   <section class="section home-intro home-white"><div class="wrap"><div class="intro-horn" aria-hidden="true">${ico("megaphone","i","width:42px;height:42px")}</div><h2>\u2014 Shop Local. Sell Fast. Make Cash! \u2014</h2>
     <p>We make selling your stuff simple and fast the first time. Post your listing free in minutes, share it anywhere with one tap, and meet local buyers right here in Northern Utah.</p></div></section>
 
+  ${whyHTML()}
+
   <div class="home-mag home-promos-band"><div class="wrap"><div class="home-promos">
     <a class="promo" href="#classifieds"><div class="promo-img"><img src="${PH_MARKET}" alt="Shoppers browsing boomboxes and stereos at an outdoor sale" style="width:100%;height:100%;object-fit:cover;display:block"></div><div class="promo-body"><span class="ad-lbl" style="color:#e5e5e8">Sponsored</span><b>Shop Local Deals</b><span>Local listings from your community</span></div></a>
     <a class="promo" href="#homes"><div class="promo-img"><img src="${PH_HOUSE}" alt="Model house in front of a magnifying glass" style="width:100%;height:100%;object-fit:cover;object-position:center 60%;display:block"></div><div class="promo-body"><span class="ad-lbl" style="color:#e5e5e8">Sponsored</span><b>Find Your Next Home</b><span>Browse homes, land &amp; rentals in your area</span></div></a>
@@ -6019,8 +6023,23 @@ function vHome(){
   <section class="section home-white"><div class="wrap home-ctas">
     <button class="cta-tile" data-post>${ico("plus","i","width:28px;height:28px")}<span><b>Post a Free Listing</b><small>List your item in minutes \u2014 it's always free</small></span></button>
     <a class="cta-tile dark" href="#classifieds">${ico("search","i","width:28px;height:28px")}<span><b>Browse All Deals</b><small>Local listings, updated as they're posted</small></span></a>
-  </div></section>`;
+  </div><div class="wrap hq-grid">${homeQuick()}</div></section>`;
 }
+function whyHTML(about){return `<section class="section home-why"><div class="wrap"><div class="why-head"><span class="why-kick">Why The Big Nickel</span><h2>Everything local, all in one place</h2></div><div class="why-grid">${WHY.map(([ic,t,d,h])=>{const tag=about&&h==="#about"?"div":"a";return `<${tag} class="why-card" ${tag==="a"?`href="${h}"`:""}><span class="why-ic">${ico(ic,"i","width:26px;height:26px")}</span><b>${t}</b><p>${d}</p>${tag==="a"?`<span class="why-go">${t==="Sell faster when you want"?"See your options":WHY_GO[h]||"Take a look"} \u2192</span>`:""}</${tag}>`}).join("")}</div></div></section>`}
+const WHY_GO={"#sell-faster":"Start selling","#shop":"Shop now","#classifieds":"Browse listings","#advertise":"Place an ad","#biz-hub":"Start your business","#news":"Read the news","#about":"Our story"};
+const WHY=[["star","A name you already know","Ogden's hometown buy and sell paper for more than 50 years. Now it's back, rebuilt for today.","#about"],
+ ["plus","Post free, every time","List your stuff in minutes at no cost. Pay only if you want extras like Featured or Bump.","#sell-faster"],
+ ["cash","Buy now, pay by card","Local sellers can take card payments right on the site, with a cart and checkout.","#shop"],
+ ["talk","Chat with sellers here","Ask questions and make offers in built-in messages, without giving out your number.","#classifieds"],
+ ["megaphone","Control your own advertising","Pick your ad spot and pages, design it in our Design Studio, and launch it yourself. No sales rep needed.","#advertise"],
+ ["chart","Sell faster when you want","Feature or bump a listing to the top for a few dollars, or go Power Seller.","#sell-faster"],
+ ["store","Tools to start a business","Business websites, logo maker, business cards, and shirts and hats, all under one roof.","#biz-hub"],
+ ["news","Local news and weather","Utah and regional news, outdoor adventure stories and the forecast, right next to the deals.","#news"]];
+const HQ=[["Buy & sell","tag","Classifieds, shopping and more",[["Post a free listing","post","plus"],["Classifieds","#classifieds","tag"],["Shopping","#shop","cash"],["Autos","#autos","car"],["Homes","#homes","home"],["RV","#rv","rv"],["PowerSports","#powersports","atv"],["Equine","#horses","horse"],["Auctions","#auctions","gavel"]]],
+ ["Start a business","store","Everything to get you going",[["Start your business","#biz-hub","star"],["Business websites","#biz-hub--website","home"],["Logo maker","#design-studio--logo","star"],["Business cards","#design-studio--card","user"],["Shirts & hats","#design-studio--wear","store"],["Vector converter","#vectorize","grid"],["Business directory","#businesses","store"]]],
+ ["Advertise your business","megaphone","Get seen by local buyers",[["Place an ad","#advertise","tag"],["Design an ad","#design-studio","edit"],["Sell faster","#sell-faster","megaphone"],["Deals & promotions","#promos","star"]]],
+ ["Local news & community","news","What's happening around Ogden",[["News","#news","news"],["Weather","#weather","radar"],["Social feed","#social","talk"],["Groups","#social--groups","user"],["Gallery","#gallery","camera"],["Reviews","#reviews","star"],["About us","#about","user"],["Contact us","#contact","mail"]]]];
+function homeQuick(){return HQ.map(([t,ic,sub,L])=>`<details class="hq"><summary>${ico(ic,"i","width:24px;height:24px")}<span><b>${esc(t)}</b><small>${esc(sub)}</small></span>${ico("down","i hq-car","width:18px;height:18px")}</summary><ul>${L.map(([n,h,ii])=>{const inner=`<span class="hq-ic">${ico(ii,"i","width:24px;height:24px")}</span><span class="hq-n">${esc(n)}</span>`;return `<li>${h==="post"?`<button type="button" class="hq-a" data-post>${inner}</button>`:`<a class="hq-a" href="${h}">${inner}</a>`}</li>`}).join("")}</ul></details>`).join("")}
 
 const fstate={};
 const MILES={"Ogden":0,"North Ogden":4,"South Ogden":3,"Roy":6,"Riverdale":4,"Washington Terrace":4,"Pleasant View":6,"Harrisville":4,"Farr West":7,"West Haven":6,"Plain City":10,"Huntsville":13,"Eden":15,"Layton":12,"Clearfield":11,"Kaysville":17,"Brigham City":22,"Morgan":20};
@@ -6145,20 +6164,21 @@ function fchips(key,opts,cur){return `<div class="chips">${opts.map(o=>{const [v
 function fsel(key,id,opts,cur,label){return `<div class="fld"><label for="${id}">${label}</label><select id="${id}" data-f="${key}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(cur)===String(v)?"selected":""}>${esc(t)}</option>`}).join("")}</select></div>`}
 function fnum(key,id,ph,cur){return `<input id="${id}" inputmode="numeric" placeholder="${ph}" value="${esc(cur)}" data-f="${key}">`}
 function fchk(key,label,cur){return `<label class="fchk"><input type="checkbox" data-fb="${key}" ${cur?"checked":""}><span>${label}</span></label>`}
+function fsPads(n,cat){let h="";for(let pos=n+1;pos<=4;pos++)h+=`<div class="fs-slide fs-adpad fsp-${pos}" aria-label="Advertisement"><div data-slot="side-small" data-slotpg="${cat}"></div></div>`;return h}
 function featSlider(cat,base){
   const fl=base.filter(l=>l.featured).sort((a,b)=>realFirst(a,b)||(a.posted||0)-(b.posted||0));
   const slide=l=>{const auc=l.cat==="auctions";return `<article class="fs-slide" data-open="${l.id}" tabindex="0"><div class="fs-img">${lthumb(l)}<span class="tag feat">Featured</span>${auc?`<span class="htime ${l.ends-Date.now()<3600e3?"hot":""}" data-ends="${l.ends}" style="left:auto;right:10px">${ico("clock","i","width:14px;height:14px")}<span>${timeLeft(l.ends-Date.now())}</span></span>`:""}</div>
     <div class="fs-body"><div class="price-row"><span class="price">${auc?money(l.price):priceTxt(l)}</span>${auc?`<span class="ltag">${l.bids} bids</span>`:ltypeTag(l)}</div><h4>${esc(l.title)}</h4>${specs(l)}<div class="meta">${ico("pin","i","width:14px;height:14px;vertical-align:-2px")} ${l.town}</div></div></article>`};
   const cta=`<div class="fs-slide fs-cta"><div>${ico("star","i","width:30px;height:30px")}<h4>Get your listing featured</h4><p>Top of ${CATS[cat].name} and this slider for 7 days.</p><b class="mono">$5</b></div><button class="btn btn-accent" data-post="${cat}">Feature a listing</button></div>`;
   return `<section class="fslider ${cat==="homes"?"fs3":""}" aria-label="Featured ${CATS[cat].name}"><div class="fs-head"><h3>${ico("star","i","width:18px;height:18px;vertical-align:-3px")} Featured ${CATS[cat].name}</h3><div class="fs-nav"><button class="ibtn" data-fs="-1" aria-label="Previous">${ico("down","i","width:18px;height:18px;transform:rotate(90deg)")}</button><button class="ibtn" data-fs="1" aria-label="Next">${ico("down","i","width:18px;height:18px;transform:rotate(-90deg)")}</button></div></div>
-    <div class="fs-track" tabindex="-1">${fl.map(slide).join("")}${cta}</div></section>`;
+    <div class="fs-track" tabindex="-1">${fl.map(slide).join("")}${cta}${fsPads(fl.length+1,cat)}</div></section>`;
 }
 function fsMove(dir){const t=$(".fs-track");if(!t)return;const w=(t.querySelector(".fs-slide")||{}).offsetWidth||300;const max=t.scrollWidth-t.clientWidth-4;
   if(dir>0&&t.scrollLeft>=max)t.scrollTo({left:0,behavior:"smooth"});else if(dir<0&&t.scrollLeft<=4)t.scrollTo({left:max,behavior:"smooth"});else t.scrollBy({left:dir*(w+16),behavior:"smooth"})}
 let fsHold=false;
 setInterval(()=>{if(fsHold||document.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches)return;if($(".scrim"))return;fsMove(1)},5000);
 document.addEventListener("pointerover",e=>{fsHold=!!(e.target.closest&&e.target.closest(".fslider"))});
-document.addEventListener("focusin",e=>{if(e.target.closest&&e.target.closest(".fslider"))fsHold=true});
+document.addEventListener("focusin",e=>{fsHold=!!(e.target.closest&&e.target.closest(".fslider")&&!e.target.closest("[data-fs]"))});
 
 /* ---------- Homes map ---------- */
 let HMV=null;
@@ -7576,7 +7596,7 @@ function startRadar(){
 
 /* ================= ADVERTISING ================= */
 const AD_PRODUCTS={
-  "side-small":{name:"Small side banner",price:60,size:"300 \u00D7 250 px",w:300,h:250,where:"Sidebar on every category page, plus News, Businesses, Social and Gallery",shape:[30,25]},
+  "side-small":{name:"Small side banner",price:60,size:"300 \u00D7 250 px",w:300,h:250,where:"Sidebar on every category page and open spots in its Featured row, plus News, Businesses, Social and Gallery",shape:[30,25]},
   "side-large":{name:"Large side banner",price:149,size:"300 \u00D7 600 px",w:300,h:600,where:"Tall sidebar spot on every category page and Businesses",shape:[24,48]},
   "mid":{name:"Large mid-page ad",price:89,size:"970 \u00D7 250 px",w:970,h:250,where:"Across the home page, below category results, in News and on the About and Sell faster pages",shape:[78,20]},
   "popup":{name:"Listing pop-up ad",price:199,size:"300 \u00D7 250 px",w:300,h:250,where:"Bottom of every listing's detail pop-up, including auctions",shape:[30,25]},
@@ -7632,7 +7652,8 @@ document.addEventListener("change",async e=>{const k=e.target.dataset&&e.target.
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-harm]");if(!b||!ADS.admin)return;delete HOUSEIMG[b.dataset.harm];try{await houseSave();renderSlots();app.innerHTML=vAdminAds();toast("Photo removed")}catch(x){toast("Didn't save.")}});
 let slotTurn=Math.floor(Math.random()*100);
 const AD_SLIDES=4;
-function paidAdHTML(kind,a){const href=/^https:\/\//i.test(a.link||"")?a.link:"#advertise";return `<a class="ad ad-${kind}" href="${esc(href)}" ${href.startsWith("http")?'target="_blank" rel="noopener sponsored"':""}><img src="${esc(a.artUrl)}" alt="${esc(a.business)} advertisement" loading="lazy" decoding="async"></a>`}
+function adLinkNorm(v){v=String(v||"").trim();const m=v.match(/^(?:https?:\/\/)?(?:www\.|new\.)?thebignickel\.biz\/?(#[\w-]+)$/i);return m?m[1]:v}
+function paidAdHTML(kind,a){const L=adLinkNorm(a.link),href=/^https:\/\//i.test(L)||/^#[\w-]+$/.test(L)?L:"#advertise";return `<a class="ad ad-${kind}" href="${esc(href)}" ${href.startsWith("http")?'target="_blank" rel="noopener sponsored"':""}><img src="${esc(a.artUrl)}" alt="${esc(a.business)} advertisement" loading="lazy" decoding="async"></a>`}
 function slotHTML(kind,n=0,pg){
   pg=pg||adPageKey();const live=ADS.live.filter(a=>a.product===kind&&a.artUrl&&adRuns(a,pg));
   const off=live.length?(slotTurn+n)%live.length:0,paid=live.slice(off).concat(live.slice(0,off)).slice(0,AD_SLIDES);
@@ -7702,7 +7723,7 @@ function vAdvertise(){
         <div class="two"><div class="fld"><label for="adBiz">Business name</label><input id="adBiz" required placeholder="Junction City Plumbing"></div>
         <div class="fld"><label for="adEmail">Contact email</label><input id="adEmail" type="email" required placeholder="you@business.com"></div></div>
         <div class="two" style="margin-top:12px"><div class="fld"><label for="adPhone">Phone</label><input id="adPhone" placeholder="(801) 555-0100"></div>
-        <div class="fld"><label for="adLink">Ad click-through link</label><input id="adLink" type="url" placeholder="https://yourbusiness.com"></div></div>
+        <div class="fld"><label for="adLink">Ad click-through link</label><input id="adLink" type="text" inputmode="url" placeholder="https://yourbusiness.com or a Big Nickel page link"></div></div>
         ${quote?`<div class="two" style="margin-top:12px"><div class="fld"><label for="adBudget">Budget</label><select id="adBudget"><option>Under $300</option><option>$300\u2013$600</option><option>$600\u2013$1,200</option><option>$1,200+</option></select></div>
           <div class="fld"><label for="adDesign">Design</label><select id="adDesign"><option>I'll supply finished artwork</option><option>Design it for me</option><option>Help me refine my artwork</option></select></div></div>
           <div class="fld" style="margin-top:12px"><label for="adNotes">Tell us about the ad</label><textarea id="adNotes" rows="4" placeholder="Run dates, message, colors, any special requests"></textarea></div>`
@@ -7752,11 +7773,11 @@ function shrinkToDataURL(file){return new Promise(res=>{if(file.type==="image/sv
   const im=new Image();im.onload=()=>{const sc=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=im.width*sc;c.height=im.height*sc;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const wp=c.toDataURL("image/webp",.82);res(/^data:image\/webp/.test(wp)?wp:c.toDataURL("image/jpeg",.85))};im.src=URL.createObjectURL(file)})}
 async function submitAd(){
   const err=$("#adErr"),btn=$("#adSubmit");err.hidden=true;
-  const biz=$("#adBiz").value.trim(),email=$("#adEmail").value.trim(),link=$("#adLink").value.trim(),quote=adSel==="fullpage";
+  const biz=$("#adBiz").value.trim(),email=$("#adEmail").value.trim(),link=adLinkNorm($("#adLink").value),quote=adSel==="fullpage";
   const fail=m=>{err.textContent=m;err.hidden=false};
   if(!biz)return fail("Add your business name.");
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return fail("Enter a contact email we can reach you at.");
-  if(link&&!/^https:\/\/[^\s]+\.[^\s]+/i.test(link))return fail("The click-through link must start with https://");
+  if(link&&!/^#[\w-]+$/.test(link)&&!/^https:\/\/[^\s]+\.[^\s]+/i.test(link))return fail("The click-through link must start with https://, or be a link to a page on The Big Nickel.");
   if(!quote&&!adFile)return fail("Upload your ad artwork to continue.");
   if(!quote&&(AD_WHERE[adSel]||[]).length&&!adPages.length)return fail("Pick at least one page for your ad to run on.");
   if(!quote&&PW_AD&&pwLeft().ad&&adPages.length>1)return fail("Your free Power Seller week covers one page. Pick one page.");
@@ -8124,6 +8145,7 @@ function vAbout(){const e=PTXT.about,has=e&&e.html&&e.html.replace(/<[^>]+>/g,""
   <section class="section"><div class="wrap ab-hero"><figure class="ab-photo"><img src="${ABOUT_IMG}" alt="Danial Murphy, founder of The Big Nickel" loading="lazy" width="1024" height="768"><figcaption>Danial Murphy, founder of The Big Nickel</figcaption></figure>
     <div class="ab-intro"><div class="eyebrow">Since the early days in Ogden, Utah</div><h2>Local people helping local people, for more than 50 years</h2><p>The Big Nickel started as a classifieds paper on the racks around Ogden. Today it's back as a full marketplace for Northern Utah and beyond, with the same hometown spirit it always had.</p>
       <div class="ab-stats"><div><b>50+</b><span>years since Danial started it</span></div><div><b>Ogden</b><span>where it all began</span></div><div><b>Free</b><span>to post a basic listing</span></div></div></div></div></section>
+  ${whyHTML(true)}
   <section class="section band"><div class="wrap ab-story2">${aboutPics()}<div class="ab-story">${has?ptBlock("about"):`<div class="ab-text">${ABOUT_STORY}</div>${ADS.admin?`<button class="btn btn-sm btn-ghost" type="button" data-ptedit="about">${ico("edit","i","width:14px;height:14px")}Edit this story</button>`:""}`}</div></div></section>
   <section class="section ab-tnsec" style="--abbg:url('${ABOUT_BG}')"><div class="wrap"><div class="sec-head"><div><div class="eyebrow">Then and now</div><h2>The same idea, built for today</h2></div></div>
     <div class="ab-tn"><div class="ab-then"><div class="ab-tl">Then</div><ul><li>A paper on the racks around Ogden</li><li>Ads read by neighbors all over Weber County</li><li>Buy, sell, trade, rent and hire, all in one place</li><li>Started by Danial Murphy</li></ul></div>
