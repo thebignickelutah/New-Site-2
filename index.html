@@ -6927,6 +6927,14 @@ function detail(id){
 }
 
 /* ---------- post form ---------- */
+let ADM_EDIT=null;
+function admOther(m){return !!(m&&ADS.admin&&ADS.mode==="live"&&ADS.db&&m.owner&&m.owner!==ADS.uid&&!MINE.includes(m))}
+async function admListingSave(m,keys){try{const ref=ADS.db.doc("userposts/"+m.owner),cur=await ref.get();if(!cur.exists)throw new Error("The member's listings weren't found.");
+    const d=cur.data()||{},L=(d.listings||[]).slice(),i=L.findIndex(x=>x&&+x.id===+m.id);if(i<0)throw new Error("That listing isn't on the member's account anymore.");
+    const was=modState("listings",Object.assign({},L[i],{owner:m.owner}))==="approved";const ch={};keys.forEach(k=>{if(m[k]!==undefined)ch[k]=m[k]});
+    const nl=cleanListing(Object.assign({},L[i],ch,{updated:Date.now()}));L[i]=nl;await ref.update({listings:L});
+    if(was)await modSet("listings",[Object.assign({},nl,{owner:m.owner})],"approved");
+    toast("Saved to the member's listing")}catch(e){toast("That didn't save. "+((e&&e.message)||"Please try again."))}}
 function editable(l){return !!l&&(l.seller==="You"||ADS.admin)}
 function findListing(id){return MINE.find(m=>m.id===id)||LISTINGS.find(m=>m.id===id)||MEMBERL.find(m=>m.id===id)}
 const EQ_BREEDS=["Quarter Horse","Paint","Appaloosa","Arabian","Thoroughbred","Morgan","Tennessee Walker","Mustang","Draft","Friesian","Gypsy Vanner","Pony","Miniature","Donkey","Mule","Grade","Other"];
@@ -10741,14 +10749,15 @@ document.addEventListener("submit",e=>{
     if(cat==="classifieds"&&extra.sub==="Clothing & shoes"&&$("#pADept")){const pick=(id,L)=>{const v=$(id).value;return L.includes(v)?v:""};extra.app={dept:pick("#pADept",APP_DEPT),type:pick("#pAType",APP_TYPE),size:pick("#pASize",APP_ALL_SIZES),sizes:[...document.querySelectorAll("#pAMore input:checked")].map(x=>x.value).filter(z=>APP_ALL_SIZES.includes(z)).slice(0,20),brand:pick("#pABrand",APP_BRANDS),color:pick("#pAColor",APP_COLORS.map(x=>x[0]))}}else extra.app=undefined;
     const sp=readSpecs(cat),yr=sp.year,desc=$("#pDesc").value.trim();
     if(f.dataset.edit){const m=findListing(+f.dataset.edit);const wantFeat=$("#pFeat").checked&&!m.featured,wantBump=$("#pBump")&&$("#pBump").checked;const patch=Object.assign({title,price,cat,town:$("#pTown").value,featured:!!m.featured&&$("#pFeat").checked,desc,status:$("#pStatus").value},sp,extra);Object.assign(m,patch);
-      if(!MINE.includes(m)){const E=store.get("ledits",{});E[m.id]=Object.assign(E[m.id]||{},patch);store.set("ledits",E)}toast("Changes saved");const it=[];if(wantBump)it.push({kind:"bump",lid:m.id,title:m.title});if(wantFeat)it.push({kind:"feature",lid:m.id,title:m.title});if(it.length)setTimeout(()=>upgPay(it),150);}
+      if(admOther(m)){ADM_EDIT={m,keys:Object.keys(patch)}}else{if(!MINE.includes(m)){const E=store.get("ledits",{});E[m.id]=Object.assign(E[m.id]||{},patch);store.set("ledits",E)}toast("Changes saved")}const it=[];if(wantBump)it.push({kind:"bump",lid:m.id,title:m.title});if(wantFeat)it.push({kind:"feature",lid:m.id,title:m.title});if(it.length)setTimeout(()=>upgPay(it),150);}
     else{const id=Date.now()%1e7;const m=Object.assign({id,cat,title,price,desc,town:$("#pTown").value,posted:0,created:Date.now(),views:0,watch:0,status:"Active",featured:false,img:id%6,seller:"You"},sp,extra);if($("#pFeat").checked)setTimeout(()=>upgPay([{kind:"feature",lid:id,title}]),150);
       if(cat==="auctions")Object.assign(m,{start:price,lot:"BN-"+(1051+MINE.length),ends:Date.now()+864e5*3,bids:0,inc:Math.max(5,Math.round(price*.02))});
       if(cat==="rv")m.len=m.len||0;if(cat==="autos"){m.year=m.year||new Date().getFullYear();m.miles=m.miles||0}if(cat==="powersports")m.year=m.year||new Date().getFullYear();if(cat==="rv")m.year=m.year||new Date().getFullYear();
       const skip=APPR.autoTrusted&&ADS.admin;if(APPR.listings&&!skip){m.approval="pending";m.submitted=Date.now();MINE.unshift(m);toast("Submitted. Your ad goes live once it's approved.")}else{MINE.unshift(m);setTimeout(autoFeedSync,1500);toast("Your ad is live in "+CATS[cat].name+".")}
       const won=rwdCount(id);if(won){if(!$("#pFeat").checked)setTimeout(rwdCelebrate,400);else setTimeout(()=>toast("You earned a "+rwdName()+"! Find it in your dashboard."),3500)}else if(PROMO.on){const st=rwdStats();setTimeout(()=>toast(`${st.need} more listing${st.need===1?"":"s"} to earn a ${rwdName()}.`),2600)}}
     const tgt=f.dataset.edit?findListing(+f.dataset.edit):MINE[0];
-    if(tgt){const pics=PF_PICS.filter(medUrl).slice(0,PF_MAX);tgt.photos=pics;tgt.photo=pics[0]||"";const vids=PV_VIDS.filter(v=>v&&vidUrl(v.url)).slice(0,PV_MAX).map(v=>({url:v.url,name:String(v.name||"").slice(0,80),temp:!!v.temp}));const vl=$("#pVLink")?safeHttps($("#pVLink").value.trim()):"";tgt.videos=vids;tgt.vlink=vl;if(!MINE.includes(tgt)){const E=store.get("ledits",{});E[tgt.id]=Object.assign(E[tgt.id]||{},{photo:tgt.photo,photos:pics,videos:vids.filter(v=>!v.temp),vlink:vl});store.set("ledits",E)}}
+    if(tgt){const pics=PF_PICS.filter(medUrl).slice(0,PF_MAX);tgt.photos=pics;tgt.photo=pics[0]||"";const vids=PV_VIDS.filter(v=>v&&vidUrl(v.url)).slice(0,PV_MAX).map(v=>({url:v.url,name:String(v.name||"").slice(0,80),temp:!!v.temp}));const vl=$("#pVLink")?safeHttps($("#pVLink").value.trim()):"";tgt.videos=vids;tgt.vlink=vl;if(!MINE.includes(tgt)&&!(ADM_EDIT&&ADM_EDIT.m===tgt)){const E=store.get("ledits",{});E[tgt.id]=Object.assign(E[tgt.id]||{},{photo:tgt.photo,photos:pics,videos:vids.filter(v=>!v.temp),vlink:vl});store.set("ledits",E)}}
+    if(ADM_EDIT){const A=ADM_EDIT;ADM_EDIT=null;admListingSave(A.m,A.keys.concat(["photo","photos","videos","vlink"]))}
     saveMine();closeModal();route();return}
 });
 function midAd(cards){const n=cards.length;if(n<6)return cards;const at=Math.min(n-1,Math.max(5,Math.round(n/10)*5));const c=cards.slice();c.splice(at,0,`<div class="grid-ad" aria-label="Advertisement"><div class="wx2-banner" data-slot="banner"></div></div>`);return c}
