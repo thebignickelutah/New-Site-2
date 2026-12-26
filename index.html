@@ -3530,7 +3530,10 @@ b,strong,th,dt{font-weight:500}
 @media (max-width:560px){.fslider.fs3 .fs-track{grid-auto-columns:82%}}
 .fs-slide{scroll-snap-align:start;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);cursor:pointer;display:flex;flex-direction:column;min-width:0}
 .fs-slide:hover{box-shadow:var(--shadow)}
-.fs-img{position:relative;aspect-ratio:16/10}
+.fs-img{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--line);flex:none}
+.fs-img>img,.fs-img>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.fs-body{flex:1}
+@media (max-width:700px){.fs-img{aspect-ratio:4/5}}
 .fs-img svg{width:100%;height:100%;display:block}
 .fs-body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
 .fs-body h4{font-size:15px;font-weight:500;font-family:var(--f-body);line-height:1.3}
@@ -6930,7 +6933,7 @@ function detail(id){
 
     ${detVideos(l)}
     <div class="det-specs-m">${specs}</div>
-    <div class="ld-chatrow">${l.seller==="You"||(ADS.mode==="live"&&l.owner&&l.owner===ADS.uid)?`<button class="btn btn-accent" data-dmlist="${esc(l.title)}">${ico("talk","i","width:16px;height:16px")} Buyer messages${lstChatN(l.title)?` (${lstChatN(l.title)})`:""}</button>`:""}${l.seller!=="You"&&ADS.mode==="live"&&l.owner&&l.owner!==ADS.uid?`<button class="btn btn-accent" data-dmstart="${esc(l.owner)}" data-dmname="${esc(l.seller||"Seller")}" data-dmctx="${esc(l.title)}">\uD83D\uDCAC Message Seller</button>`:''}${l.seller!=="You"&&!(ADS.mode==="live"&&l.owner)&&(ADS.mode!=="live"||DM.adminId)?`<button class="btn btn-accent" data-dmstart="${esc(ADS.mode==="live"?DM.adminId:"s-"+l.seller)}" data-dmname="${esc(ADS.mode==="live"?"The Big Nickel":l.seller)}" data-dmctx="${esc(l.title+(ADS.mode==="live"?" \u00B7 seller "+l.seller:""))}">\uD83D\uDCAC Message Seller</button>`:""}${(l.ltype==="buy"||l.ltype==="trade")&&l.price>0?`<button class="btn btn-ghost" data-ltaction="${l.id}" data-ltmode="sell">${ico("tag","i","width:16px;height:16px")}Make an offer</button>`:""}</div>
+    <div class="ld-chatrow">${l.seller==="You"||(ADS.mode==="live"&&l.owner&&l.owner===ADS.uid)?`<button class="btn btn-accent" data-dmlist="${esc(l.title)}">${ico("talk","i","width:16px;height:16px")} Message Seller${lstChatN(l.title)?` (${lstChatN(l.title)})`:""}</button>`:""}${l.seller!=="You"&&ADS.mode==="live"&&l.owner&&l.owner!==ADS.uid?`<button class="btn btn-accent" data-dmstart="${esc(l.owner)}" data-dmname="${esc(l.seller||"Seller")}" data-dmctx="${esc(l.title)}">\uD83D\uDCAC Message Seller</button>`:''}${l.seller!=="You"&&!(ADS.mode==="live"&&l.owner)&&(ADS.mode!=="live"||DM.adminId)?`<button class="btn btn-accent" data-dmstart="${esc(ADS.mode==="live"?DM.adminId:"s-"+l.seller)}" data-dmname="${esc(ADS.mode==="live"?"The Big Nickel":l.seller)}" data-dmctx="${esc(l.title+(ADS.mode==="live"?" \u00B7 seller "+l.seller:""))}">\uD83D\uDCAC Message Seller</button>`:""}${(l.ltype==="buy"||l.ltype==="trade")&&l.price>0?`<button class="btn btn-ghost" data-ltaction="${l.id}" data-ltmode="sell">${ico("tag","i","width:16px;height:16px")}Make an offer</button>`:""}</div>
     
     ${l.seller==="You"&&l.status==="Active"?`<div class="note">${ico("chart","i","width:18px;height:18px")}<span style="flex:1">This is your listing. Bump it back to the top of ${CATS[l.cat].name} for $5.</span><button class="btn btn-dark btn-sm" data-bump="${l.id}">Bump $5</button></div>`:""}
     ${shareRow(l.title+" \u00B7 "+priceTxt(l)+" on The Big Nickel",location.href.split("#")[0]+"#listing--"+l.id)}
