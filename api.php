@@ -23,13 +23,13 @@ function bn_protect(): void {
     if (!defined('BN_SINGLE')) return;
     $r = __DIR__ . '/.htaccess';
     $cur = is_file($r) ? (string) @file_get_contents($r) : '';
-    if (str_contains($cur, '# BN-PROTECT v4')) return;
+    if (str_contains($cur, '# BN-PROTECT v5')) return;
     // drop an older version of our block (it always sat at the end of the file)
     $at = strpos($cur, "\n# BN-PROTECT");
     if ($at !== false) $cur = substr($cur, 0, $at);
     $block = <<<'HT'
 
-# BN-PROTECT v4 (added by The Big Nickel)
+# BN-PROTECT v5 (added by The Big Nickel)
 DirectoryIndex index.html
 AddDefaultCharset UTF-8
 Options -Indexes
@@ -51,14 +51,16 @@ Options -Indexes
     Header set Cache-Control "no-store, private"
   </FilesMatch>
 </IfModule>
-# old links from the previous site (like /classifieds/15) open the new home page instead of an error
+# clean page addresses (like /classifieds or /listing/15) all open the site, which shows the right page;
+# old links from the previous site land on the home page
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteCond %{REQUEST_URI} !^/\.well-known/
   RewriteCond %{REQUEST_URI} !^/u/
+  RewriteCond %{REQUEST_URI} !^/api\.php
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ / [R=302,L]
+  RewriteRule ^ /index.html [L]
 </IfModule>
 # /BN-PROTECT
 HT;
@@ -1204,7 +1206,7 @@ function bn_as_items(array $cfg): array {
                 'price' => $kind === 'auction' ? 'Bidding starts at ' . bn_as_money($l->start ?? ($l->price ?? 0)) : bn_as_price($l),
                 'town' => bn_as_clean((string) ($l->town ?? ''), 40), 'cond' => bn_as_clean((string) ($l->cond ?? ''), 40),
                 'desc' => bn_as_clean((string) ($l->desc ?? ''), 300), 'cat' => (string) ($l->cat ?? ''),
-                'photo' => $photos[0] ?? '', 'url' => $site . '/#listing--' . (0 + $l->id)];
+                'photo' => $photos[0] ?? '', 'url' => $site . '/listing/' . (0 + $l->id)];
         }
         foreach (bn_objs($d->posts ?? []) as $p) {
             if (($p->status ?? '') !== 'Published' || empty($p->id) || empty($p->title)) continue;
@@ -1213,7 +1215,7 @@ function bn_as_items(array $cfg): array {
             $cover = (string) ($p->cover ?? '');
             if ($cover === '' && isset($p->coverIdx) && is_array($p->media ?? null)) { $m = $p->media[(int) $p->coverIdx] ?? null; if (is_object($m) && ($m->type ?? '') !== 'video') $cover = (string) ($m->url ?? ''); }
             $out[] = ['k' => 'b:' . (string) $p->id, 'kind' => 'blog', 'at' => (int) ($p->ts ?? 0), 'title' => bn_as_clean((string) $p->title, 140),
-                'desc' => bn_as_clean((string) ($p->ex ?? ''), 300), 'photo' => $cover, 'url' => $site . '/#news--' . rawurlencode((string) $p->id),
+                'desc' => bn_as_clean((string) ($p->ex ?? ''), 300), 'photo' => $cover, 'url' => $site . '/news/' . rawurlencode((string) $p->id),
                 'price' => '', 'town' => '', 'cond' => '', 'cat' => 'news'];
         }
     }
