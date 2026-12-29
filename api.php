@@ -246,6 +246,8 @@ const BN_RULES = [
     'dm' => ['read' => 'view', 'write' => 'admin'],
     'dm/{self}' => ['read' => 'view', 'write' => 'interact'],
     'newsfeed' => ['read' => 'view', 'write' => 'admin'],
+    'obits' => ['read' => 'view', 'write' => 'admin'],
+    'obits/{self}' => ['read' => 'view', 'write' => 'interact'],
 ];
 
 function bn_role_ok(string $role, ?array $me): bool {
