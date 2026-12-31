@@ -11,7 +11,7 @@
   var RT={"home":1,"about":1,"admin-ads":1,"admin-approvals":1,"admin-inbox":1,"admin-media":1,"admin-orders":1,"admin-posts":1,"admin-print":1,"admin-share":1,"admin-users":1,"advertise":1,"auctions":1,"autos":1,"biz":1,"biz-hub":1,"bump-info":1,"businesses":1,"cart":1,"checkout":1,"classifieds":1,"contact":1,"dashboard":1,"design-studio":1,"gallery":1,"group":1,"homes":1,"horses":1,"import":1,"listing":1,"news":1,"obituaries":1,"order":1,"post":1,"powersports":1,"privacy":1,"promos":1,"review":1,"reviews":1,"rules":1,"rv":1,"search":1,"sell-faster":1,"shop":1,"site":1,"social":1,"terms":1,"vectorize":1,"weather":1};
   var CLEAN=/^https?:$/.test(location.protocol)&&/^((www|new)\.)?thebignickel\.biz$|^(127\.0\.0\.1|localhost)$/i.test(location.hostname);
   function isRoute(h){h=String(h||"");if(h.charAt(0)!=="#")return false;h=h.slice(1);if(!h)return false;var v=h.split("--")[0];return RT.hasOwnProperty(v)}
-  function enc(a){return encodeURIComponent(a).replace(/%3A/gi,":").replace(/%40/g,"@").replace(/%2C/gi,",")}
+  function enc(a){return encodeURIComponent(a).replace(/%3A/gi,":").replace(/%40/g,"@").replace(/%2C/gi,",").replace(/%2F/gi,"/")}
   function h2p(h){h=String(h||"");if(h.charAt(0)==="#")h=h.slice(1);if(!h||h==="home")return "/";var i=h.indexOf("--");if(i<0)return "/"+h;var a=h.slice(i+2);return "/"+h.slice(0,i)+(a?"/"+enc(a):"")}
   function p2h(p){var seg=String(p||"/").split("/").filter(Boolean);if(!seg.length)return "";var v;try{v=decodeURIComponent(seg[0])}catch(e){v=seg[0]}if(!RT.hasOwnProperty(v))return "";var a=seg.slice(1).join("/");try{a=decodeURIComponent(a)}catch(e){}return v==="home"&&!a?"":"#"+v+(a?"--"+a:"")}
   function fire(){try{window.dispatchEvent(new HashChangeEvent("hashchange"))}catch(e){var ev=document.createEvent("Event");ev.initEvent("hashchange",false,false);window.dispatchEvent(ev)}}
@@ -8993,7 +8993,14 @@ function fbpProHero(p,B,cover){const imgs=[...new Set([cover,...fbpBlocks(p).fil
   if(!imgs.length)return bizCoverArt(B);
   return `<div class="bp-slides" id="bpSlides" data-n="${imgs.length}">${imgs.map((u,i)=>`<img class="bp-slide ${i?"":"on"}" src="${esc(u)}" alt="" ${i?'loading="lazy"':""}>`).join("")}</div>${imgs.length>1?`<button class="bp-sarr prev" data-bpgo="-1" aria-label="Previous image">${ico("chevl","i","width:22px;height:22px")}</button><button class="bp-sarr next" data-bpgo="1" aria-label="Next image">${ico("chev","i","width:22px;height:22px")}</button><div class="bp-dots" role="tablist" aria-label="Hero images">${imgs.map((_,i)=>`<button class="${i?"":"on"}" data-bpdot="${i}" aria-label="Image ${i+1}"></button>`).join("")}</div>`:""}`}
 function fbpProParts(p){const B=fbpBlocks(p),used=new Set(),take=t=>{const i=B.findIndex((b,j)=>b.t===t&&!used.has(j));if(i<0)return null;used.add(i);return B[i]};
-  const hl=take("cards"),about=take("text"),svcCards=take("cards"),gal=take("gallery"),quote=take("quote");return {hl,about,svcCards,gal,quote,rest:B.filter((b,j)=>!used.has(j))}}
+  let hl=take("cards");const about=take("text"),svcCards=take("cards"),gal=take("gallery"),quote=take("quote");
+  /* no Services block yet: photo sections (a heading, text and a photo) become the highlight cards, and any beyond 4 become the services row */
+  const short=x=>{x=String(x||"").replace(/\s+/g," ").trim();if(x.length<=150)return x;const c=x.slice(0,150),k=Math.max(c.lastIndexOf(". "),c.lastIndexOf("! "));return k>60?c.slice(0,k+1):c.replace(/\s+\S*$/,"")+"\u2026"};
+  let extra=[];if(!hl){const pics=B.map((b,j)=>[b,j]).filter(([b,j])=>!used.has(j)&&(b.t==="text"&&b.img||b.t==="split"&&b.url)&&b.h);
+    if(pics.length>=2){pics.forEach(([b,j])=>used.add(j));const items=pics.map(([b])=>({title:b.h.replace(/^[\s\-\u2013\u2014]+|[\s\-\u2013\u2014]+$/g,""),text:short(b.x),img:b.img||b.url}));hl={t:"cards",h:"",items:items.slice(0,4)};extra=items.slice(4)}}
+  /* left-over photo sections read better as photo-and-text rows than as more "Welcome" blocks */
+  let side=0;const rest=B.filter((b,j)=>!used.has(j)).map(b=>b.t==="text"&&b.img?{t:"split",url:b.img,h:b.h,x:b.x,side:(side++%2)?"left":"right"}:b);
+  return {hl,about,svcCards:svcCards||(extra.length?{t:"cards",h:"More of what we do",items:extra}:null),gal,quote,rest}}
 function fbpProHome(p,o){const {name,c,B,IC,city,cat,tel,web,z,base,store,cover,why}=o,P=fbpProParts(p),icons=["shield","star","clock","chart","tag","gear"];
   const hl=P.hl?P.hl.items.filter(x=>x.title||x.text).slice(0,4):[];
   const svc=store.length?store.map(x=>({name:x.name,img:x.img})):(P.svcCards?P.svcCards.items.filter(x=>x.title).map(x=>({name:x.title,img:x.img})):[]);
